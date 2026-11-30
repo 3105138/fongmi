@@ -311,35 +311,40 @@ public final class NewTV2HeroPresenter extends Presenter {
      */
     private static boolean hasTransparentEdge(Bitmap bitmap) {
         if (bitmap == null || bitmap.isRecycled() || !bitmap.hasAlpha()) return false;
-        int width = bitmap.getWidth();
-        int height = bitmap.getHeight();
-        if (width < 4 || height < 4) return false;
-        int bandX = Math.max(1, width / 32);
-        int bandY = Math.max(1, height / 32);
-        int step = Math.max(1, Math.max(width, height) / 320);
-        long transparent = 0;
-        long total = 0;
-        for (int x = 0; x < width; x += step) {
-            for (int y = 0; y < bandY; y += step) {
-                total++;
-                if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+        try {
+            int width = bitmap.getWidth();
+            int height = bitmap.getHeight();
+            if (width < 4 || height < 4) return false;
+            int bandX = Math.max(1, width / 32);
+            int bandY = Math.max(1, height / 32);
+            int step = Math.max(1, Math.max(width, height) / 320);
+            long transparent = 0;
+            long total = 0;
+            for (int x = 0; x < width; x += step) {
+                for (int y = 0; y < bandY; y += step) {
+                    total++;
+                    if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+                }
+                for (int y = Math.max(0, height - bandY); y < height; y += step) {
+                    total++;
+                    if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+                }
             }
-            for (int y = Math.max(0, height - bandY); y < height; y += step) {
-                total++;
-                if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+            for (int y = bandY; y < height - bandY; y += step) {
+                for (int x = 0; x < bandX; x += step) {
+                    total++;
+                    if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+                }
+                for (int x = Math.max(0, width - bandX); x < width; x += step) {
+                    total++;
+                    if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+                }
             }
+            return total > 0 && transparent / (float) total >= 0.04f;
+        } catch (RuntimeException bitmapReadError) {
+            // Hardware/immutable or recycled bitmap pixel access must never crash the TV app.
+            return false;
         }
-        for (int y = bandY; y < height - bandY; y += step) {
-            for (int x = 0; x < bandX; x += step) {
-                total++;
-                if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
-            }
-            for (int x = Math.max(0, width - bandX); x < width; x += step) {
-                total++;
-                if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
-            }
-        }
-        return total > 0 && transparent / (float) total >= 0.04f;
     }
 
     private static void bindLogo(HeroHolder holder, Bitmap bitmap) {
