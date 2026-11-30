@@ -269,7 +269,11 @@ public final class NewTV2HeroPresenter extends Presenter {
                     public boolean onLoadFailed(@Nullable GlideException e, Object model,
                                                 @NonNull Target<Drawable> target, boolean first) {
                         if (!isCurrent(holder, item)) return true;
-                        retryOfficialOrFallback(holder, item, official, url);
+                        try {
+                            retryOfficialOrFallback(holder, item, official, url);
+                        } catch (RuntimeException callbackError) {
+                            showFallbackTitleSafely(holder);
+                        }
                         return true;
                     }
 
@@ -279,12 +283,16 @@ public final class NewTV2HeroPresenter extends Presenter {
                                                    @Nullable com.bumptech.glide.load.DataSource source,
                                                    boolean first) {
                         if (!isCurrent(holder, item)) return true;
-                        Bitmap bitmap = resource instanceof BitmapDrawable
-                                ? ((BitmapDrawable) resource).getBitmap() : null;
-                        if (hasTransparentEdge(bitmap)) {
-                            bindLogo(holder, bitmap);
-                        } else {
-                            retryOfficialOrFallback(holder, item, official, url);
+                        try {
+                            Bitmap bitmap = resource instanceof BitmapDrawable
+                                    ? ((BitmapDrawable) resource).getBitmap() : null;
+                            if (hasTransparentEdge(bitmap)) {
+                                bindLogo(holder, bitmap);
+                            } else {
+                                retryOfficialOrFallback(holder, item, official, url);
+                            }
+                        } catch (RuntimeException callbackError) {
+                            showFallbackTitleSafely(holder);
                         }
                         return true;
                     }
@@ -356,6 +364,16 @@ public final class NewTV2HeroPresenter extends Presenter {
         holder.logo.setImageBitmap(bitmap);
         holder.logo.setVisibility(View.VISIBLE);
         holder.title.setVisibility(View.INVISIBLE);
+    }
+
+    private static void showFallbackTitleSafely(HeroHolder holder) {
+        try {
+            showFallbackTitle(holder);
+        } catch (RuntimeException fallbackError) {
+            // Last-resort text rendering; avoid throwing from Glide's callback path.
+            holder.logo.setVisibility(View.INVISIBLE);
+            holder.title.setVisibility(View.VISIBLE);
+        }
     }
 
     private static void showFallbackTitle(HeroHolder holder) {
