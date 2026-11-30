@@ -4,9 +4,13 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Drawable;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.LeadingMarginSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -34,7 +38,13 @@ import com.fongmi.android.tv.bean.TmdbArt;
 import com.fongmi.android.tv.bean.NewTV2HeroRow;
 import com.fongmi.android.tv.utils.NewTV2HomeData;
 
-/** The real first RecyclerView row: it reserves the hero slot and draws its content above the backdrop. */
+/**
+ * NewTV2 hero row.
+ * The details block is bottom-anchored. Its title box changes height according to the logo aspect
+ * ratio (80/120/200dp), so metadata, synopsis and action move with the actual logo composition.
+ * TMDB logos are only accepted when the decoded bitmap has real transparent edge pixels; a baked
+ * checkerboard is rejected and the official image URL / text title are used as fallback.
+ */
 public final class NewTV2HeroPresenter extends Presenter {
 
     public interface OnClickListener {
@@ -42,6 +52,8 @@ public final class NewTV2HeroPresenter extends Presenter {
     }
 
     private static final int HERO_HEIGHT_DP = 440;
+    private static final int TITLE_TEXT_HEIGHT_DP = 120;
+    private static final int TITLE_LOGO_MAX_WIDTH_DP = 300;
     private final OnClickListener listener;
     private final IntConsumer navigation;
 
@@ -64,9 +76,10 @@ public final class NewTV2HeroPresenter extends Presenter {
         root.setNextFocusUpId(R.id.newtv2NavHome);
         root.setClickable(true);
 
+        // Like NewTV2's adapter_douban_hot: details are anchored to the bottom of the 440dp hero slot.
         LinearLayout details = new LinearLayout(context);
         details.setOrientation(LinearLayout.VERTICAL);
-        details.setPadding(dp(context, 48), 0, dp(context, 48), dp(context, 28));
+        details.setPadding(dp(context, 48), 0, dp(context, 48), dp(context, 22));
         details.setClipChildren(false);
         FrameLayout.LayoutParams detailsParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -79,18 +92,23 @@ public final class NewTV2HeroPresenter extends Presenter {
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         label.setLetterSpacing(0.08f);
-        details.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        details.addView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Logo and text share one title box. Its height changes with the actual logo ratio.
+        FrameLayout titleBox = new FrameLayout(context);
+        LinearLayout.LayoutParams titleBoxParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, TITLE_TEXT_HEIGHT_DP));
+        titleBoxParams.topMargin = dp(context, 8);
+        details.addView(titleBox, titleBoxParams);
 
         ImageView logo = new ImageView(context);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setAdjustViewBounds(true);
-        logo.setMaxWidth(dp(context, 420));
-        logo.setMaxHeight(dp(context, 100));
-        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 96));
-        logoParams.topMargin = dp(context, 8);
-        details.addView(logo, logoParams);
-        logo.setVisibility(View.GONE);
+        FrameLayout.LayoutParams logoParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
+                Gravity.BOTTOM | Gravity.START);
+        titleBox.addView(logo, logoParams);
+        logo.setVisibility(View.INVISIBLE);
 
         TextView title = new TextView(context);
         title.setTextColor(Color.WHITE);
@@ -100,10 +118,12 @@ public final class NewTV2HeroPresenter extends Presenter {
         title.setShadowLayer(dp(context, 2), 0f, dp(context, 1), 0x66000000);
         title.setIncludeFontPadding(false);
         title.setMaxLines(2);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleParams.topMargin = dp(context, 8);
-        details.addView(title, titleParams);
+        title.setVisibility(View.INVISIBLE);
+        title.setMaxWidth(Math.max(1, context.getResources().getDisplayMetrics().widthPixels - dp(context, 96)));
+        FrameLayout.LayoutParams titleParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.START);
+        titleBox.addView(title, titleParams);
 
         TextView meta = new TextView(context);
         meta.setTextColor(0xCCFFFFFF);
@@ -112,7 +132,7 @@ public final class NewTV2HeroPresenter extends Presenter {
         meta.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        metaParams.topMargin = dp(context, 8);
+        metaParams.topMargin = dp(context, 10);
         details.addView(meta, metaParams);
 
         TextView overview = new TextView(context);
@@ -120,9 +140,10 @@ public final class NewTV2HeroPresenter extends Presenter {
         overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         overview.setMaxLines(2);
         overview.setEllipsize(TextUtils.TruncateAt.END);
-        overview.setLineSpacing(dp(context, 2), 1.15f);
+        overview.setLineSpacing(dp(context, 2), 1.2f);
         LinearLayout.LayoutParams overviewParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                Math.max(1, Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.70f)),
+                ViewGroup.LayoutParams.WRAP_CONTENT);
         overviewParams.topMargin = dp(context, 6);
         details.addView(overview, overviewParams);
 
@@ -136,10 +157,10 @@ public final class NewTV2HeroPresenter extends Presenter {
         action.setClickable(false);
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 40));
-        actionParams.topMargin = dp(context, 14);
+        actionParams.topMargin = dp(context, 16);
         details.addView(action, actionParams);
 
-        HeroHolder holder = new HeroHolder(root, logo, title, meta, overview, action);
+        HeroHolder holder = new HeroHolder(root, titleBox, logo, title, meta, overview, action);
         root.setOnFocusChangeListener((view, focused) -> styleAction(holder, focused));
         root.setOnKeyListener((view, keyCode, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN || navigation == null) return false;
@@ -167,11 +188,8 @@ public final class NewTV2HeroPresenter extends Presenter {
         holder.item = data;
         Glide.with(holder.logo).clear(holder.logo);
         holder.logo.setImageDrawable(null);
-        ViewGroup.LayoutParams logoParams = holder.logo.getLayoutParams();
-        logoParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-        logoParams.height = dp(holder.view.getContext(), 96);
-        holder.logo.setLayoutParams(logoParams);
-        holder.logo.setVisibility(View.GONE);
+        applyTextTitleBox(holder);
+        holder.logo.setVisibility(View.INVISIBLE);
         holder.title.setVisibility(View.INVISIBLE);
         holder.meta.setVisibility(View.GONE);
         holder.overview.setVisibility(View.GONE);
@@ -179,12 +197,17 @@ public final class NewTV2HeroPresenter extends Presenter {
 
         if (data == null) {
             holder.title.setText("");
+            holder.titleBox.setVisibility(View.INVISIBLE);
             return;
         }
-
+        holder.titleBox.setVisibility(View.VISIBLE);
         holder.title.setText(data.getTitle());
+
         Bitmap localLogo = findLogo(data.getTitle());
-        if (localLogo != null) bindLogo(holder, localLogo);
+        if (localLogo != null && hasTransparentEdge(localLogo)) {
+            bindLogo(holder, localLogo);
+        }
+
         StringBuilder meta = new StringBuilder();
         if (!TextUtils.isEmpty(data.getRating())) meta.append("TMDB ").append(data.getRating());
         if (!TextUtils.isEmpty(data.getYear())) {
@@ -200,17 +223,20 @@ public final class NewTV2HeroPresenter extends Presenter {
             holder.meta.setVisibility(View.VISIBLE);
         }
         if (!TextUtils.isEmpty(data.getDescription())) {
-            holder.overview.setText(data.getDescription());
+            SpannableString overview = new SpannableString(data.getDescription());
+            int indent = Math.max(1, Math.round(holder.overview.getTextSize() * 2f));
+            overview.setSpan(new LeadingMarginSpan.Standard(indent, 0), 0, overview.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            holder.overview.setText(overview);
             holder.overview.setVisibility(View.VISIBLE);
         }
 
-        if (localLogo == null) {
+        if (localLogo == null || !hasTransparentEdge(localLogo)) {
             if (!TextUtils.isEmpty(data.getLogo())) {
-                // Keep the text fallback hidden until the original-resolution logo is ready.
-                // Glide's disk cache makes subsequent carousel visits appear in the same frame.
+                // Keep the text fallback hidden until a real transparent logo is ready or both URLs fail.
                 loadRemoteLogo(holder, data, false);
             } else {
-                holder.title.setVisibility(View.VISIBLE);
+                showFallbackTitle(holder);
             }
         }
     }
@@ -221,35 +247,29 @@ public final class NewTV2HeroPresenter extends Presenter {
         holder.item = null;
         Glide.with(holder.logo).clear(holder.logo);
         holder.logo.setImageDrawable(null);
+        holder.logo.setVisibility(View.INVISIBLE);
+        holder.title.setVisibility(View.INVISIBLE);
     }
 
-    /** Load NewTV2's transparent original-size title logo: configured image proxy first, official TMDB fallback second. */
+    /** Request the original PNG and reject images where a checkerboard has been baked into opaque pixels. */
     private void loadRemoteLogo(HeroHolder holder, NewTV2HomeData.HeroItem item, boolean official) {
         String path = item.getLogo();
         String url = official ? NewTV2HomeData.officialImage(path, "original")
                 : NewTV2HomeData.proxyImage(path, "original");
         if (TextUtils.isEmpty(url)) {
-            holder.logo.setVisibility(View.GONE);
-            holder.title.setVisibility(View.VISIBLE);
+            showFallbackTitle(holder);
             return;
         }
         Glide.with(holder.logo).load(url)
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
                 .override(Target.SIZE_ORIGINAL)
                 .dontAnimate()
-                .fitCenter()
                 .listener(new RequestListener<Drawable>() {
                     @Override
                     public boolean onLoadFailed(@Nullable GlideException e, Object model,
                                                 @NonNull Target<Drawable> target, boolean first) {
-                        if (holder.item == null || !TextUtils.equals(holder.item.getTitle(), item.getTitle())) return true;
-                        String fallback = NewTV2HomeData.officialImage(path, "original");
-                        if (!official && !TextUtils.isEmpty(fallback) && !fallback.equals(url)) {
-                            loadRemoteLogo(holder, item, true);
-                        } else {
-                            holder.logo.setVisibility(View.GONE);
-                            holder.title.setVisibility(View.VISIBLE);
-                        }
+                        if (!isCurrent(holder, item)) return true;
+                        retryOfficialOrFallback(holder, item, official, url);
                         return true;
                     }
 
@@ -258,39 +278,93 @@ public final class NewTV2HeroPresenter extends Presenter {
                                                    @NonNull Target<Drawable> target,
                                                    @Nullable com.bumptech.glide.load.DataSource source,
                                                    boolean first) {
-                        if (holder.item == null || !TextUtils.equals(holder.item.getTitle(), item.getTitle())) return true;
-                        bindLogo(holder, resource);
+                        if (!isCurrent(holder, item)) return true;
+                        Bitmap bitmap = resource instanceof BitmapDrawable
+                                ? ((BitmapDrawable) resource).getBitmap() : null;
+                        if (hasTransparentEdge(bitmap)) {
+                            bindLogo(holder, bitmap);
+                        } else {
+                            retryOfficialOrFallback(holder, item, official, url);
+                        }
                         return true;
                     }
                 }).into(holder.logo);
     }
 
-    private static void bindLogo(HeroHolder holder, Drawable drawable) {
-        int width = drawable.getIntrinsicWidth();
-        int height = drawable.getIntrinsicHeight();
-        if (width <= 0 || height <= 0) {
-            holder.logo.setVisibility(View.GONE);
-            holder.title.setVisibility(View.VISIBLE);
-            return;
+    private void retryOfficialOrFallback(HeroHolder holder, NewTV2HomeData.HeroItem item,
+                                         boolean official, String attemptedUrl) {
+        String fallback = NewTV2HomeData.officialImage(item.getLogo(), "original");
+        if (!official && !TextUtils.isEmpty(fallback) && !fallback.equals(attemptedUrl)) {
+            loadRemoteLogo(holder, item, true);
+        } else {
+            showFallbackTitle(holder);
         }
-        applyLogoSize(holder, width, height);
-        holder.logo.setImageDrawable(drawable);
-        holder.logo.setVisibility(View.VISIBLE);
-        holder.title.setVisibility(View.GONE);
+    }
+
+    private static boolean isCurrent(HeroHolder holder, NewTV2HomeData.HeroItem item) {
+        return holder.item != null && TextUtils.equals(holder.item.getTitle(), item.getTitle());
+    }
+
+    /**
+     * A PNG extension alone does not mean the background is transparent.
+     * Sample a narrow border: real clear-logos have transparent edge pixels; baked checkerboards do not.
+     */
+    private static boolean hasTransparentEdge(Bitmap bitmap) {
+        if (bitmap == null || bitmap.isRecycled() || !bitmap.hasAlpha()) return false;
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        if (width < 4 || height < 4) return false;
+        int bandX = Math.max(1, width / 32);
+        int bandY = Math.max(1, height / 32);
+        int step = Math.max(1, Math.max(width, height) / 320);
+        long transparent = 0;
+        long total = 0;
+        for (int x = 0; x < width; x += step) {
+            for (int y = 0; y < bandY; y += step) {
+                total++;
+                if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+            }
+            for (int y = Math.max(0, height - bandY); y < height; y += step) {
+                total++;
+                if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+            }
+        }
+        for (int y = bandY; y < height - bandY; y += step) {
+            for (int x = 0; x < bandX; x += step) {
+                total++;
+                if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+            }
+            for (int x = Math.max(0, width - bandX); x < width; x += step) {
+                total++;
+                if (Color.alpha(bitmap.getPixel(x, y)) < 245) transparent++;
+            }
+        }
+        return total > 0 && transparent / (float) total >= 0.04f;
     }
 
     private static void bindLogo(HeroHolder holder, Bitmap bitmap) {
-        if (bitmap == null || bitmap.isRecycled()) {
-            holder.logo.setVisibility(View.GONE);
-            holder.title.setVisibility(View.VISIBLE);
+        if (!hasTransparentEdge(bitmap)) {
+            showFallbackTitle(holder);
             return;
         }
         applyLogoSize(holder, bitmap.getWidth(), bitmap.getHeight());
         holder.logo.setImageBitmap(bitmap);
         holder.logo.setVisibility(View.VISIBLE);
-        holder.title.setVisibility(View.GONE);
+        holder.title.setVisibility(View.INVISIBLE);
     }
 
+    private static void showFallbackTitle(HeroHolder holder) {
+        Bitmap cached = findLogo(holder.item == null ? "" : holder.item.getTitle());
+        if (cached != null && hasTransparentEdge(cached)) {
+            bindLogo(holder, cached);
+            return;
+        }
+        applyTextTitleBox(holder);
+        holder.logo.setVisibility(View.INVISIBLE);
+        holder.title.setVisibility(View.VISIBLE);
+    }
+
+    /** NewTV2's 80/120/200dp title-box sizing; the details block remains bottom-aligned. */
     private static void applyLogoSize(HeroHolder holder, int sourceWidth, int sourceHeight) {
         float ratio = sourceWidth / (float) Math.max(1, sourceHeight);
         int heightDp = ratio < (1f / 1.6f) ? 200 : ratio <= 1f ? 120 : 80;
@@ -302,18 +376,37 @@ public final class NewTV2HeroPresenter extends Presenter {
             width = maxWidth;
             height = Math.max(1, Math.round(width / Math.max(ratio, 0.01f)));
         }
-        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) holder.logo.getLayoutParams();
-        params.width = width;
-        params.height = height;
-        holder.logo.setLayoutParams(params);
+        ViewGroup.LayoutParams box = holder.titleBox.getLayoutParams();
+        box.width = width;
+        box.height = height;
+        holder.titleBox.setLayoutParams(box);
+        FrameLayout.LayoutParams logo = (FrameLayout.LayoutParams) holder.logo.getLayoutParams();
+        logo.width = width;
+        logo.height = height;
+        holder.logo.setLayoutParams(logo);
+    }
+
+    /** Text fallback uses NewTV2's 120dp title box; no 300dp logo width cap is applied to text. */
+    private static void applyTextTitleBox(HeroHolder holder) {
+        int height = dp(holder.view.getContext(), TITLE_TEXT_HEIGHT_DP);
+        ViewGroup.LayoutParams box = holder.titleBox.getLayoutParams();
+        box.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        box.height = height;
+        holder.titleBox.setLayoutParams(box);
+        FrameLayout.LayoutParams logo = (FrameLayout.LayoutParams) holder.logo.getLayoutParams();
+        logo.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        logo.height = height;
+        holder.logo.setLayoutParams(logo);
+        holder.title.setMaxWidth(Math.max(1, holder.view.getResources().getDisplayMetrics().widthPixels
+                - dp(holder.view.getContext(), 96)));
     }
 
     private static Bitmap findLogo(String title) {
+        if (TextUtils.isEmpty(title)) return null;
         TmdbArt art = TmdbStore.find(title);
         if (art == null || TextUtils.isEmpty(art.getLogo())) return null;
         return TmdbStore.logoBitmap(art.getLogo());
     }
-
 
     private static void styleAction(HeroHolder holder, boolean focused) {
         GradientDrawable background = new GradientDrawable();
@@ -329,6 +422,7 @@ public final class NewTV2HeroPresenter extends Presenter {
 
     private static final class HeroHolder extends ViewHolder {
         final FrameLayout view;
+        final FrameLayout titleBox;
         final ImageView logo;
         final TextView title;
         final TextView meta;
@@ -336,10 +430,11 @@ public final class NewTV2HeroPresenter extends Presenter {
         final TextView action;
         NewTV2HomeData.HeroItem item;
 
-        HeroHolder(FrameLayout view, ImageView logo, TextView title, TextView meta,
-                   TextView overview, TextView action) {
+        HeroHolder(FrameLayout view, FrameLayout titleBox, ImageView logo, TextView title,
+                   TextView meta, TextView overview, TextView action) {
             super(view);
             this.view = view;
+            this.titleBox = titleBox;
             this.logo = logo;
             this.title = title;
             this.meta = meta;
