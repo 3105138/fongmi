@@ -312,6 +312,14 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     }
 
     @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        if (Setting.isNewTV2Theme() && getWindow() != null) {
+            getWindow().setBackgroundDrawableResource(R.drawable.bg_newtv2_screen);
+        }
+        super.onCreate(savedInstanceState);
+    }
+
+    @Override
     protected void initView(Bundle savedInstanceState) {
         super.initView(savedInstanceState);
         mFrameParams = mBinding.video.getLayoutParams();
@@ -323,6 +331,7 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
         mR4 = this::showEmpty;
         setRecyclerView();
         setVideoView();
+        if (Setting.isNewTV2Theme()) mBinding.progressLayout.setBackgroundResource(R.drawable.bg_newtv2_screen);
         setNewTV2PlaybackBackdrop();
         setViewModel();
         renderFallbackName(getName());
