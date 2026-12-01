@@ -23,7 +23,7 @@ public class Setting {
 
     public static int getHomeTheme() {
         return Math.max(HOME_THEME_ORIGINAL, Math.min(HOME_THEME_NEWTV2,
-                Prefers.getInt("home_theme", HOME_THEME_ORIGINAL)));
+                Prefers.getInt("home_theme", HOME_THEME_NEWTV2)));
     }
 
     public static void putHomeTheme(int theme) {
