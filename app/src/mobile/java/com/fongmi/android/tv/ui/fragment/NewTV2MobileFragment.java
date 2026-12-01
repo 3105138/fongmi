@@ -432,7 +432,8 @@ public class NewTV2MobileFragment extends BaseFragment {
         @Override public void onBindViewHolder(@NonNull BoardHolder holder, int position) {
             NewTV2HomeData.BoardItem item = items.get(position);
             TmdbArt cachedArt = TmdbStore.find(item.getTitle());
-            File cachedPoster = cachedArt == null ? null : cachedArt.getCardFile();
+            File cachedPoster = cachedArt == null ? null : cachedArt.getPosterFile();
+            if (cachedPoster != null && (!cachedPoster.isFile() || cachedPoster.length() == 0)) cachedPoster = null;
             Object posterSource = cachedPoster != null ? cachedPoster : item.getPoster();
             Glide.with(holder.poster).load(posterSource).centerCrop().into(holder.poster);
             holder.title.setText(item.getTitle());
