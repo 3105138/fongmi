@@ -308,10 +308,13 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         String path = TextUtils.isEmpty(item.getBackdrop()) ? item.getPoster() : item.getBackdrop();
         if (TextUtils.isEmpty(path)) return;
         requestNewTV2TitleLogo(item);
+        // Disk-cache the hero backdrop and display cached frames without a cross-fade.
+        // On subsequent launches the backdrop is decoded from Glide's disk cache immediately.
         Glide.with(this).load(NewTV2HomeData.proxyImage(path, "w1280"))
                 .error(NewTV2HomeData.officialImage(path, "w1280"))
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
                 .centerCrop()
-                .transition(DrawableTransitionOptions.withCrossFade(600))
+                .dontAnimate()
                 .into(backdrop);
     }
 
