@@ -325,15 +325,15 @@ public class NewTV2MobileFragment extends BaseFragment {
             holder.meta.setText(meta(item.getRating(), item.getYear(), item.getGenre()));
             holder.overview.setText(item.getDescription());
             holder.overview.setVisibility(item.getDescription().isEmpty() ? View.GONE : View.VISIBLE);
-            if (item.getLogo().isEmpty()) {
+            File cachedLogo = cachedArt == null ? null : cachedArt.getLogoFile();
+            boolean hasCachedLogo = cachedLogo != null && cachedLogo.isFile() && cachedLogo.length() > 0;
+            if (item.getLogo().isEmpty() && !hasCachedLogo) {
                 holder.logo.setVisibility(View.GONE);
                 holder.title.setVisibility(View.VISIBLE);
             } else {
                 holder.logo.setVisibility(View.VISIBLE);
                 holder.title.setVisibility(View.GONE);
-                File cachedLogo = cachedArt == null ? null : cachedArt.getLogoFile();
-                Object logoSource = cachedLogo != null && cachedLogo.isFile() && cachedLogo.length() > 0
-                        ? cachedLogo : NewTV2HomeData.proxyImage(item.getLogo(), "w500");
+                Object logoSource = hasCachedLogo ? cachedLogo : NewTV2HomeData.proxyImage(item.getLogo(), "w500");
                 Glide.with(holder.logo).load(logoSource).fitCenter().into(holder.logo);
             }
             holder.itemView.setOnClickListener(v -> SearchActivity.start(requireActivity(), item.getTitle()));
