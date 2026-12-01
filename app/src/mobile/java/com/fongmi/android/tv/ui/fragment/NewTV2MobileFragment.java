@@ -326,6 +326,11 @@ public class NewTV2MobileFragment extends BaseFragment {
             FrameLayout art = new FrameLayout(parent.getContext());
             ImageView image = new ImageView(parent.getContext());
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            GradientDrawable historyShape = new GradientDrawable();
+            historyShape.setColor(0xFF252832);
+            historyShape.setCornerRadius(dp(10));
+            art.setBackground(historyShape);
+            art.setClipToOutline(true);
             art.addView(image, new FrameLayout.LayoutParams(-1, -1));
             ProgressBar progress = new ProgressBar(parent.getContext(), null, android.R.attr.progressBarStyleHorizontal);
             progress.setMax(100);
@@ -346,7 +351,7 @@ public class NewTV2MobileFragment extends BaseFragment {
             File local = art != null && art.hasBackdrop() ? art.getBackdropFile() : null;
             if (local != null) Glide.with(holder.image).load(local).centerCrop().into(holder.image);
             else Glide.with(holder.image).load(ImgUtil.getUrl(item.getVodPic())).centerCrop().into(holder.image);
-            holder.name.setText(item.getVodName() + (item.getVodRemarks().isEmpty() ? "" : " · " + item.getVodRemarks()));
+            holder.name.setText(item.getVodName() + (item.getVodRemarks().isEmpty() || item.getVodName().equals(item.getVodRemarks()) ? "" : " · " + item.getVodRemarks()));
             int percent = item.getDuration() > 0 && item.getPosition() >= 0
                     ? Math.max(0, Math.min(100, Math.round(item.getPosition() * 100f / item.getDuration()))) : 0;
             holder.progress.setProgress(percent);
@@ -371,7 +376,11 @@ public class NewTV2MobileFragment extends BaseFragment {
             card.setPadding(dp(5), 0, dp(5), 0);
             ImageView poster = new ImageView(parent.getContext());
             poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            poster.setBackgroundColor(0xFF252832);
+            GradientDrawable posterShape = new GradientDrawable();
+            posterShape.setColor(0xFF252832);
+            posterShape.setCornerRadius(dp(10));
+            poster.setBackground(posterShape);
+            poster.setClipToOutline(true);
             card.addView(poster, new LinearLayout.LayoutParams(dp(116), dp(164)));
             TextView title = new TextView(parent.getContext());
             title.setTextColor(Color.WHITE); title.setTextSize(13); title.setMaxLines(1);
