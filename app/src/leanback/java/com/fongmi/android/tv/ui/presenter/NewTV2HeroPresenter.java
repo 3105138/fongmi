@@ -26,6 +26,7 @@ import androidx.annotation.Nullable;
 import androidx.leanback.widget.Presenter;
 
 import java.util.function.IntConsumer;
+import java.io.File;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.GlideException;
@@ -204,9 +205,11 @@ public final class NewTV2HeroPresenter extends Presenter {
         holder.titleBox.setVisibility(View.VISIBLE);
         holder.title.setText(data.getTitle());
 
-        Bitmap localLogo = findLogo(data.getTitle());
-        if (localLogo != null && hasTransparentEdge(localLogo)) {
-            bindLogo(holder, localLogo);
+        // Do not decode local logo files synchronously on the UI thread; switching the hero
+        // should remain immediate even when the logo cache contains a large original PNG.
+        String cachedLogo = findLogoFile(data.getTitle());
+        if (!TextUtils.isEmpty(cachedLogo)) {
+            loadLocalLogo(holder, data, cachedLogo);
         }
 
         StringBuilder meta = new StringBuilder();
@@ -232,9 +235,8 @@ public final class NewTV2HeroPresenter extends Presenter {
             holder.overview.setVisibility(View.VISIBLE);
         }
 
-        if (localLogo == null || !hasTransparentEdge(localLogo)) {
+        if (TextUtils.isEmpty(cachedLogo)) {
             if (!TextUtils.isEmpty(data.getLogo())) {
-                // Keep the text fallback hidden until a real transparent logo is ready or both URLs fail.
                 loadRemoteLogo(holder, data, false);
             } else {
                 showFallbackTitle(holder);
@@ -410,11 +412,42 @@ public final class NewTV2HeroPresenter extends Presenter {
                 - dp(holder.view.getContext(), 96)));
     }
 
-    private static Bitmap findLogo(String title) {
-        if (TextUtils.isEmpty(title)) return null;
+    private static String findLogoFile(String title) {
+        if (TextUtils.isEmpty(title)) return "";
         TmdbArt art = TmdbStore.find(title);
-        if (art == null || TextUtils.isEmpty(art.getLogo())) return null;
-        return TmdbStore.logoBitmap(art.getLogo());
+        if (art == null || TextUtils.isEmpty(art.getLogo())) return "";
+        File file = new File(TmdbStore.dir(), art.getLogo());
+        return file.isFile() && file.length() > 0 ? file.getAbsolutePath() : "";
+    }
+
+    private void loadLocalLogo(HeroHolder holder, NewTV2HomeData.HeroItem item, String path) {
+        Glide.with(holder.logo).load(new File(path))
+                .diskCacheStrategy(DiskCacheStrategy.NONE)
+                .dontAnimate()
+                .listener(new RequestListener<Drawable>() {
+                    @Override
+                    public boolean onLoadFailed(@Nullable GlideException e, Object model,
+                                               @NonNull Target<Drawable> target, boolean first) {
+                        if (isCurrent(holder, item)) {
+                            if (!TextUtils.isEmpty(item.getLogo())) loadRemoteLogo(holder, item, false);
+                            else showFallbackTitle(holder);
+                        }
+                        return true;
+                    }
+
+                    @Override
+                    public boolean onResourceReady(@NonNull Drawable resource, Object model,
+                                                 @NonNull Target<Drawable> target,
+                                                 @Nullable com.bumptech.glide.load.DataSource source,
+                                                 boolean first) {
+                        if (!isCurrent(holder, item)) return true;
+                        Bitmap bitmap = resource instanceof BitmapDrawable ? ((BitmapDrawable) resource).getBitmap() : null;
+                        if (hasTransparentEdge(bitmap)) bindLogo(holder, bitmap);
+                        else if (!TextUtils.isEmpty(item.getLogo())) loadRemoteLogo(holder, item, false);
+                        else showFallbackTitle(holder);
+                        return true;
+                    }
+                }).into(holder.logo);
     }
 
     private static void styleAction(HeroHolder holder, boolean focused) {
