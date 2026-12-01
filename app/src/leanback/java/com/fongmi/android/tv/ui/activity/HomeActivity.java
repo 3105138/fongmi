@@ -436,6 +436,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         updateNewTV2NavigationAvailability();
         PosterFocusAnimator.bind(mBinding.title, false);
         mBinding.title.setCycleOnArrow(false);
+        mBinding.title.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        mBinding.title.setMarqueeRepeatLimit(-1);
+        mBinding.title.setSelected(true);
+        mBinding.title.setOnFocusChangeListener((view, focused) -> view.setSelected(focused || Setting.isNewTV2Theme()));
         View home = findViewById(R.id.newtv2NavHome);
         if (home != null) home.setSelected(true);
     }
