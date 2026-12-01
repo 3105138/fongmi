@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.graphics.drawable.Drawable;
+import android.view.animation.DecelerateInterpolator;
 import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
