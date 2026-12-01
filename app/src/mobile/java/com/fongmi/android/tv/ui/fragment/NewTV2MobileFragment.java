@@ -317,7 +317,10 @@ public class NewTV2MobileFragment extends BaseFragment {
         public void onBindViewHolder(@NonNull HeroHolder holder, int position) {
             NewTV2HomeData.HeroItem item = items.get(position);
             holder.item = item;
-            Glide.with(holder.backdrop).load(NewTV2HomeData.proxyImage(item.getBackdrop(), "w1280")).centerCrop().into(holder.backdrop);
+            TmdbArt cachedArt = TmdbStore.find(item.getTitle());
+            File cachedBackdrop = cachedArt != null && cachedArt.hasBackdrop() ? cachedArt.getBackdropFile() : null;
+            Object backdropSource = cachedBackdrop != null ? cachedBackdrop : NewTV2HomeData.proxyImage(item.getBackdrop(), "w1280");
+            Glide.with(holder.backdrop).load(backdropSource).centerCrop().into(holder.backdrop);
             holder.title.setText(item.getTitle());
             holder.meta.setText(meta(item.getRating(), item.getYear(), item.getGenre()));
             holder.overview.setText(item.getDescription());
@@ -328,7 +331,10 @@ public class NewTV2MobileFragment extends BaseFragment {
             } else {
                 holder.logo.setVisibility(View.VISIBLE);
                 holder.title.setVisibility(View.GONE);
-                Glide.with(holder.logo).load(NewTV2HomeData.proxyImage(item.getLogo(), "w500")).fitCenter().into(holder.logo);
+                File cachedLogo = cachedArt == null ? null : cachedArt.getLogoFile();
+                Object logoSource = cachedLogo != null && cachedLogo.isFile() && cachedLogo.length() > 0
+                        ? cachedLogo : NewTV2HomeData.proxyImage(item.getLogo(), "w500");
+                Glide.with(holder.logo).load(logoSource).fitCenter().into(holder.logo);
             }
             holder.itemView.setOnClickListener(v -> SearchActivity.start(requireActivity(), item.getTitle()));
         }
@@ -425,7 +431,10 @@ public class NewTV2MobileFragment extends BaseFragment {
         }
         @Override public void onBindViewHolder(@NonNull BoardHolder holder, int position) {
             NewTV2HomeData.BoardItem item = items.get(position);
-            Glide.with(holder.poster).load(item.getPoster()).centerCrop().into(holder.poster);
+            TmdbArt cachedArt = TmdbStore.find(item.getTitle());
+            File cachedPoster = cachedArt == null ? null : cachedArt.getCardFile();
+            Object posterSource = cachedPoster != null ? cachedPoster : item.getPoster();
+            Glide.with(holder.poster).load(posterSource).centerCrop().into(holder.poster);
             holder.title.setText(item.getTitle());
             holder.meta.setText(meta(item.getRating(), item.getYear(), ""));
             holder.itemView.setOnClickListener(v -> SearchActivity.start(requireActivity(), item.getTitle()));
