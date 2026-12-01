@@ -11,6 +11,13 @@
         <item name="cornerSizeTopRight">8dp</item>
     </style>
 
+    <style name="Vod.Grid.NewTV2History" parent="Vod">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">8dp</item>
+        <item name="cornerSizeTopRight">8dp</item>
+        <item name="cornerSizeBottomLeft">8dp</item>
+        <item name="cornerSizeBottomRight">8dp</item>
+    </style>
     <style name="Vod.Grid.Large">
         <item name="cornerSize">8dp</item>
     </style>

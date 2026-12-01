@@ -14,9 +14,24 @@ public class Setting {
     private static final int MAX_SITE_MODE = 1;
     private static final int MIN_SYNC_MODE = 0;
     private static final int MAX_SYNC_MODE = 2;
+    public static final int HOME_THEME_ORIGINAL = 0;
+    public static final int HOME_THEME_NEWTV2 = 1;
 
     public static String getSwitch(boolean value) {
         return ResUtil.getString(value ? R.string.setting_on : R.string.setting_off);
+    }
+
+    public static int getHomeTheme() {
+        return Math.max(HOME_THEME_ORIGINAL, Math.min(HOME_THEME_NEWTV2,
+                Prefers.getInt("home_theme", HOME_THEME_NEWTV2)));
+    }
+
+    public static void putHomeTheme(int theme) {
+        Prefers.put("home_theme", Math.max(HOME_THEME_ORIGINAL, Math.min(HOME_THEME_NEWTV2, theme)));
+    }
+
+    public static boolean isNewTV2Theme() {
+        return getHomeTheme() == HOME_THEME_NEWTV2;
     }
 
     public static String getDoh() {

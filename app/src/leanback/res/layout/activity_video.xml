@@ -7,6 +7,26 @@
     android:layout_height="match_parent">
 
     <FrameLayout
+        android:id="@+id/newtv2PlaybackBackdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/newtv2PlaybackBackdropImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:alpha="0.28"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_newtv2_backdrop_scrim" />
+    </FrameLayout>
+
+    <FrameLayout
         android:id="@+id/video"
         android:layout_width="400dp"
         android:layout_height="225dp"

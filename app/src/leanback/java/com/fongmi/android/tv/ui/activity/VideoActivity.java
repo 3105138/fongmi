@@ -4,6 +4,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
+import android.widget.ImageView;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -29,6 +32,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
 import com.bumptech.glide.request.transition.Transition;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Constant;
 import com.fongmi.android.tv.R;
@@ -306,6 +312,14 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     }
 
     @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        if (Setting.isNewTV2Theme() && getWindow() != null) {
+            getWindow().setBackgroundDrawableResource(R.drawable.bg_newtv2_screen);
+        }
+        super.onCreate(savedInstanceState);
+    }
+
+    @Override
     protected void initView(Bundle savedInstanceState) {
         super.initView(savedInstanceState);
         mFrameParams = mBinding.video.getLayoutParams();
@@ -317,11 +331,26 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
         mR4 = this::showEmpty;
         setRecyclerView();
         setVideoView();
+        if (Setting.isNewTV2Theme()) mBinding.progressLayout.setBackgroundResource(R.drawable.bg_newtv2_screen);
+        setNewTV2PlaybackBackdrop();
         setViewModel();
         renderFallbackName(getName());
         checkCast();
         if (getIntent().hasExtra("local_playlist_paths")) loadLocalPlaylist();
         else checkId();
+    }
+
+    /** NewTV2 theme only: full-screen poster backdrop behind the playback detail UI. */
+    private void setNewTV2PlaybackBackdrop() {
+        if (!Setting.isNewTV2Theme() || TextUtils.isEmpty(getPic())) return;
+        View layer = findViewById(R.id.newtv2PlaybackBackdrop);
+        ImageView image = findViewById(R.id.newtv2PlaybackBackdropImage);
+        if (layer == null || image == null) return;
+        layer.setVisibility(View.VISIBLE);
+        Glide.with(this).load(getPic()).diskCacheStrategy(DiskCacheStrategy.ALL).centerCrop().into(image);
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            image.setRenderEffect(RenderEffect.createBlurEffect(24f, 24f, Shader.TileMode.CLAMP));
+        }
     }
 
     private void loadLocalPlaylist() {
