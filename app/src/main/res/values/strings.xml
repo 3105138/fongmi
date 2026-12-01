@@ -625,4 +625,7 @@
     <string name="tmdb_mode_proxy">Default proxy</string>
     <string name="tmdb_mode_official">TMDB official API</string>
     <string name="tmdb_mode_custom">Custom proxy</string>
+    <string name="setting_mobile_theme">Mobile home style</string>
+    <string name="theme_original">Original</string>
+    <string name="theme_newtv2">NewTV2</string>
 </resources>
