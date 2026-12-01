@@ -9,6 +9,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.graphics.drawable.Drawable;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
 import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -449,7 +451,17 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         View view = findViewById(id);
         if (view == null) return;
         view.setOnClickListener(v -> action.run());
-        PosterFocusAnimator.bind(view, false);
+        PosterFocusAnimator.bind(view, false, (card, focused) -> {
+            if (focused) {
+                Animation breathe = AnimationUtils.loadAnimation(this, R.anim.flicker);
+                card.startAnimation(breathe);
+                if (card instanceof TextView) ((TextView) card).setTextColor(0xFF202124);
+            } else {
+                card.clearAnimation();
+                card.setAlpha(1f);
+                if (card instanceof TextView) ((TextView) card).setTextColor(getColor(R.color.newtv2_nav_text));
+            }
+        });
     }
 
     private HistoryPresenter createHistoryPresenter() {
