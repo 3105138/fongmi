@@ -4,6 +4,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -58,6 +60,16 @@ public class NewTV2MobileFragment extends BaseFragment {
     private HeroAdapter heroAdapter;
     private HistoryAdapter historyAdapter;
     private final BoardAdapter[] boardAdapters = new BoardAdapter[4];
+    private final Handler heroHandler = new Handler(Looper.getMainLooper());
+    private final Runnable heroAutoScroll = new Runnable() {
+        @Override
+        public void run() {
+            if (heroPager != null && heroAdapter != null && heroAdapter.getItemCount() > 1) {
+                heroPager.setCurrentItem((heroPager.getCurrentItem() + 1) % heroAdapter.getItemCount(), true);
+            }
+            heroHandler.postDelayed(this, 7000);
+        }
+    };
 
     public static NewTV2MobileFragment newInstance() {
         return new NewTV2MobileFragment();
@@ -202,8 +214,26 @@ public class NewTV2MobileFragment extends BaseFragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        heroHandler.removeCallbacks(heroAutoScroll);
+        heroHandler.postDelayed(heroAutoScroll, 7000);
+    }
+
+    @Override
+    public void onPause() {
+        heroHandler.removeCallbacks(heroAutoScroll);
+        super.onPause();
+    }
+
+    @Override
     public void onDestroyView() {
+        heroHandler.removeCallbacks(heroAutoScroll);
         EventBus.getDefault().unregister(this);
+        heroPager = null;
+        heroAdapter = null;
+        historyAdapter = null;
+        content = null;
         super.onDestroyView();
     }
 
