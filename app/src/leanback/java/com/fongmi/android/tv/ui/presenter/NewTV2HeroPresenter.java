@@ -365,11 +365,6 @@ public final class NewTV2HeroPresenter extends Presenter {
     }
 
     private static void showFallbackTitle(HeroHolder holder) {
-        Bitmap cached = findLogo(holder.item == null ? "" : holder.item.getTitle());
-        if (cached != null && hasTransparentEdge(cached)) {
-            bindLogo(holder, cached);
-            return;
-        }
         applyTextTitleBox(holder);
         holder.logo.setVisibility(View.INVISIBLE);
         holder.title.setVisibility(View.VISIBLE);
