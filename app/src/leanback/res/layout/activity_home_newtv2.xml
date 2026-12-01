@@ -19,10 +19,19 @@
         android:clipChildren="false">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/newtv2HeroBackdrop"
+            android:id="@+id/newtv2HeroBackdropA"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:alpha="0.58"
+            android:background="@drawable/bg_newtv2_hero"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/newtv2HeroBackdropB"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:alpha="0"
             android:background="@drawable/bg_newtv2_hero"
             android:contentDescription="@null"
             android:scaleType="centerCrop" />
