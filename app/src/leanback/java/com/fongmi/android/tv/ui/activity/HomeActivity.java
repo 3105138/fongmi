@@ -124,6 +124,9 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private Clock mClock;
     private NewTV2HeroRow mNewTV2HeroRow;
     private NewTV2HeroPresenter mNewTV2HeroPresenter;
+    private ImageView mNewTV2BackdropFront, mNewTV2BackdropBack;
+    private boolean mNewTV2BackdropReady;
+    private int mNewTV2BackdropGeneration;
 
     private final Handler mNewTV2HeroHandler = new Handler(Looper.getMainLooper());
     private final List<NewTV2HomeData.HeroItem> mNewTV2Heroes = new ArrayList<>();
@@ -156,6 +159,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     protected ViewBinding getBinding() {
         int layout = Setting.isNewTV2Theme() ? R.layout.activity_home_newtv2 : R.layout.activity_home;
         View root = LayoutInflater.from(this).inflate(layout, null, false);
+        if (Setting.isNewTV2Theme()) {
+            mNewTV2BackdropFront = root.findViewById(R.id.newtv2HeroBackdropA);
+            mNewTV2BackdropBack = root.findViewById(R.id.newtv2HeroBackdropB);
+        }
         return mBinding = ActivityHomeBinding.bind(root);
     }
 
@@ -303,19 +310,47 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             int position = mAdapter.indexOf(mNewTV2HeroRow);
             if (position >= 0) mAdapter.notifyArrayItemRangeChanged(position, 1);
         }
-        ImageView backdrop = findViewById(R.id.newtv2HeroBackdrop);
-        if (backdrop == null) return;
+        if (mNewTV2BackdropFront == null || mNewTV2BackdropBack == null) return;
         String path = TextUtils.isEmpty(item.getBackdrop()) ? item.getPoster() : item.getBackdrop();
         if (TextUtils.isEmpty(path)) return;
         requestNewTV2TitleLogo(item);
-        // Disk-cache the hero backdrop and display cached frames without a cross-fade.
-        // On subsequent launches the backdrop is decoded from Glide's disk cache immediately.
+        final int generation = ++mNewTV2BackdropGeneration;
+        final ImageView target = mNewTV2BackdropReady ? mNewTV2BackdropBack : mNewTV2BackdropFront;
         Glide.with(this).load(NewTV2HomeData.proxyImage(path, "w1280"))
-                .error(NewTV2HomeData.officialImage(path, "w1280"))
+                .error(Glide.with(this).load(NewTV2HomeData.officialImage(path, "w1280")))
                 .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
                 .centerCrop()
                 .dontAnimate()
-                .into(backdrop);
+                .listener(new RequestListener<Drawable>() {
+                    @Override
+                    public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> t, boolean isFirst) {
+                        return false;
+                    }
+                    @Override
+                    public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> t, com.bumptech.glide.load.DataSource source, boolean isFirst) {
+                        if (generation != mNewTV2BackdropGeneration || isFinishing() || isDestroyed()) return false;
+                        if (!mNewTV2BackdropReady) {
+                            target.setAlpha(0.58f);
+                            mNewTV2BackdropReady = true;
+                            return false;
+                        }
+                        ImageView old = mNewTV2BackdropFront;
+                        ImageView incoming = mNewTV2BackdropBack;
+                        old.animate().cancel();
+                        incoming.animate().cancel();
+                        incoming.setAlpha(0f);
+                        incoming.animate().alpha(0.58f).setDuration(600L)
+                                .setInterpolator(new DecelerateInterpolator()).start();
+                        old.animate().alpha(0f).setDuration(600L)
+                                .setInterpolator(new DecelerateInterpolator()).withEndAction(() -> {
+                                    if (generation != mNewTV2BackdropGeneration) return;
+                                    old.setImageDrawable(null);
+                                    mNewTV2BackdropFront = incoming;
+                                    mNewTV2BackdropBack = old;
+                                }).start();
+                        return false;
+                    }
+                }).into(target);
     }
 
     private void onNewTV2HeroClick(NewTV2HomeData.HeroItem item) {
