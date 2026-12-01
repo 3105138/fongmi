@@ -145,6 +145,7 @@ public final class NewTV2HeroPresenter extends Presenter {
                 Math.max(1, Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.70f)),
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         overviewParams.topMargin = dp(context, 6);
+        overviewParams.leftMargin = -dp(context, 10);
         details.addView(overview, overviewParams);
 
         TextView action = new TextView(context);
