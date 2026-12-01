@@ -108,7 +108,7 @@ public class NewTV2MobileFragment extends BaseFragment {
         addBoardSection("热门电影", 2);
         addBoardSection("热门剧集", 3);
 
-        return root::getRootView;
+        return () -> root;
     }
 
     @Override
