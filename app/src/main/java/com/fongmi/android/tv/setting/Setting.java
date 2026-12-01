@@ -34,6 +34,20 @@ public class Setting {
         return getHomeTheme() == HOME_THEME_NEWTV2;
     }
 
+    /** 手机版首页主题独立于电视版主题设置。 */
+    public static int getMobileHomeTheme() {
+        return Math.max(HOME_THEME_ORIGINAL, Math.min(HOME_THEME_NEWTV2,
+                Prefers.getInt("mobile_home_theme", HOME_THEME_ORIGINAL)));
+    }
+
+    public static void putMobileHomeTheme(int theme) {
+        Prefers.put("mobile_home_theme", Math.max(HOME_THEME_ORIGINAL, Math.min(HOME_THEME_NEWTV2, theme)));
+    }
+
+    public static boolean isMobileNewTV2Theme() {
+        return getMobileHomeTheme() == HOME_THEME_NEWTV2;
+    }
+
     public static String getDoh() {
         return Prefers.getString("doh");
     }
