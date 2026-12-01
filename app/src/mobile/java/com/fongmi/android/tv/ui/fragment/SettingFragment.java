@@ -99,6 +99,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     private void setOtherText() {
         mBinding.themeColorText.setText(getThemeText());
+        mBinding.mobileThemeText.setText(getMobileThemeText());
         mBinding.dohText.setText(getDohList()[getDohIndex()]);
         mBinding.incognitoText.setText(Setting.getSwitch(Setting.isIncognito()));
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize()]);
@@ -135,6 +136,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.incognito.setOnClickListener(this::setIncognito);
         mBinding.vodHistory.setOnClickListener(this::onVodHistory);
         mBinding.themeColor.setOnClickListener(this::onThemeColor);
+        mBinding.mobileTheme.setOnClickListener(this::onMobileTheme);
         mBinding.liveHistory.setOnClickListener(this::onLiveHistory);
         mBinding.wallDefault.setOnClickListener(this::setWallDefault);
         mBinding.wallRefresh.setOnClickListener(this::setWallRefresh);
@@ -263,6 +265,23 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     private void onThemeColor(View view) {
         ThemeDialog.show(this);
+    }
+
+    private String getMobileThemeText() {
+        return getString(Setting.isMobileNewTV2Theme() ? R.string.theme_newtv2 : R.string.theme_original);
+    }
+
+    private void onMobileTheme(View view) {
+        String[] themes = {getString(R.string.theme_original), getString(R.string.theme_newtv2)};
+        new MaterialAlertDialogBuilder(requireActivity())
+                .setTitle(R.string.setting_mobile_theme)
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setSingleChoiceItems(themes, Setting.getMobileHomeTheme(), (dialog, which) -> {
+                    Setting.putMobileHomeTheme(which);
+                    mBinding.mobileThemeText.setText(themes[which]);
+                    RefreshEvent.theme();
+                    dialog.dismiss();
+                }).show();
     }
 
     private void onVersion(View view) {
