@@ -37,9 +37,11 @@ import com.fongmi.android.tv.playback.ExternalPlayback;
 import com.fongmi.android.tv.receiver.ShortcutReceiver;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.PlaybackService;
+import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
 import com.fongmi.android.tv.ui.fragment.ModuleFragment;
+import com.fongmi.android.tv.ui.fragment.NewTV2MobileFragment;
 import com.fongmi.android.tv.ui.fragment.SettingDanmakuFragment;
 import com.fongmi.android.tv.ui.fragment.SettingDecodeFragment;
 import com.fongmi.android.tv.ui.fragment.SettingFragment;
@@ -141,7 +143,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
 
     private Fragment createFragment(int position) {
         return switch (position) {
-            case 0 -> VodFragment.newInstance();
+            case 0 -> Setting.isMobileNewTV2Theme() ? NewTV2MobileFragment.newInstance() : VodFragment.newInstance();
             case 1 -> SettingFragment.newInstance();
             case 2 -> SettingPlayerFragment.newInstance();
             case 3 -> SettingDanmakuFragment.newInstance();
