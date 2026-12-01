@@ -25,6 +25,8 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.bumptech.glide.Glide;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.TmdbStore;
+import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.TmdbArt;
 import com.fongmi.android.tv.ui.activity.DownloadActivity;
@@ -33,6 +35,8 @@ import com.fongmi.android.tv.ui.activity.KeepActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.impl.Callback;
+import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.NewTV2HomeData;
 import com.fongmi.android.tv.utils.ImgUtil;
 
@@ -203,6 +207,25 @@ public class NewTV2MobileFragment extends BaseFragment {
         super.onDestroyView();
     }
 
+    private void playHistory(History item) {
+        Config config = Config.find(item.getCid());
+        if (config == null || item.getCid() == VodConfig.getCid()) {
+            VideoActivity.start(requireActivity(), item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic());
+            return;
+        }
+        VodConfig.load(config, new Callback() {
+            @Override
+            public void success() {
+                if (isAdded()) VideoActivity.start(requireActivity(), item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic());
+            }
+
+            @Override
+            public void error(String msg) {
+                Notify.show(msg);
+            }
+        });
+    }
+
     private int dp(float value) {
         return Math.round(value * requireContext().getResources().getDisplayMetrics().density);
     }
@@ -327,7 +350,7 @@ public class NewTV2MobileFragment extends BaseFragment {
             int percent = item.getDuration() > 0 && item.getPosition() >= 0
                     ? Math.max(0, Math.min(100, Math.round(item.getPosition() * 100f / item.getDuration()))) : 0;
             holder.progress.setProgress(percent);
-            holder.itemView.setOnClickListener(v -> VideoActivity.start(requireActivity(), item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic()));
+            holder.itemView.setOnClickListener(v -> playHistory(item));
         }
         @Override public int getItemCount() { return items.size(); }
     }
