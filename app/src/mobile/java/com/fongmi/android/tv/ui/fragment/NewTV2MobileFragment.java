@@ -273,6 +273,10 @@ public class NewTV2MobileFragment extends BaseFragment {
         @Override
         public HeroHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             FrameLayout frame = new FrameLayout(parent.getContext());
+            // ViewPager2 requires every page root to occupy the full pager bounds.
+            frame.setLayoutParams(new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
             frame.setBackgroundColor(BG);
             ImageView backdrop = new ImageView(parent.getContext());
             backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
