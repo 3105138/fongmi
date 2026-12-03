@@ -122,8 +122,11 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
         sourceName.setTextColor(Color.WHITE);
         sourceName.setTextSize(14);
         sourceName.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        sourceName.setMaxLines(1);
-        sourceName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sourceName.setSingleLine(true);
+        sourceName.setHorizontallyScrolling(true);
+        sourceName.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+        sourceName.setMarqueeRepeatLimit(-1);
+        sourceName.setSelected(true);
         sourceGroup.addView(sourceName, new LinearLayout.LayoutParams(dp(112), -2));
         toolbar.addView(sourceGroup, new LinearLayout.LayoutParams(-2, dp(48)));
         sourceGroup.setContentDescription("切换点播源");
