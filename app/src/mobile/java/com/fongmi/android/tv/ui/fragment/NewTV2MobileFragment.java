@@ -1,6 +1,8 @@
 package com.fongmi.android.tv.ui.fragment;
 
 import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -296,11 +298,13 @@ public class NewTV2MobileFragment extends BaseFragment {
             frame.setBackgroundColor(BG);
             ImageView backdrop = new ImageView(parent.getContext());
             backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            ColorMatrix brightness = new ColorMatrix(new float[]{1.14f, 0, 0, 0, 10, 0, 1.14f, 0, 0, 10, 0, 0, 1.14f, 0, 10, 0, 0, 0, 1, 0});
+            backdrop.setColorFilter(new ColorMatrixColorFilter(brightness));
             FrameLayout.LayoutParams backdropParams = new FrameLayout.LayoutParams(-1, dp(221), Gravity.TOP);
             frame.addView(backdrop, backdropParams);
             View shade = new View(parent.getContext());
             GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0x00151B25, 0x18151B25, 0x68151B25, 0xE8171E29});
+                    new int[]{0x00151B25, 0x10151B25, 0x38151B25, 0xB8171E29});
             shade.setBackground(gradient);
             FrameLayout.LayoutParams shadeParams = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP);
             frame.addView(shade, shadeParams);
