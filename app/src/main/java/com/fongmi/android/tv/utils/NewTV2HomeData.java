@@ -68,10 +68,62 @@ public final class NewTV2HomeData {
         List<HeroItem> out=new ArrayList<>();for(JsonElement el:cat.getAsJsonArray("items")){if(el==null||!el.isJsonObject())continue;JsonObject x=el.getAsJsonObject();String title=str(x,"title"),backdrop=str(x,"backdropPath"),poster=str(x,"posterPath");if(title.isEmpty()||(backdrop.isEmpty()&&poster.isEmpty()))continue;if(backdrop.isEmpty())backdrop=poster;String date=str(x,"releaseDate");out.add(new HeroItem(title,str(x,"description"),date.length()>=4?date.substring(0,4):"",str(x,"genreTitle"),str(x,"rating"),backdrop,str(x,"logoPath"),poster));}return out;
     }
     private static List<BoardItem> parseBoard(String raw,int board){
-        try{JsonObject root=JsonParser.parseString(raw).getAsJsonObject();JsonArray a=root.has("items")&&root.get("items").isJsonArray()?root.getAsJsonArray("items"):root.has("results")&&root.get("results").isJsonArray()?root.getAsJsonArray("results"):null;if(a==null)return Collections.emptyList();List<BoardItem> out=new ArrayList<>();
-            for(JsonElement el:a){if(el==null||!el.isJsonObject())continue;JsonObject x=el.getAsJsonObject();String title=str(x,"title");if(title.isEmpty())title=str(x,"name");String poster=str(x,board<2?"posterPath":"poster_path");if(poster.isEmpty()&&board<2)poster=str(x,"poster_path");if(title.isEmpty()||poster.isEmpty())continue;if(!poster.startsWith("http://")&&!poster.startsWith("https://"))poster=proxyImage(poster,"w500");if((poster.contains("doubanio.com")||poster.contains("douban.com"))&&!poster.contains("@Referer="))poster=poster+"@Referer=https://movie.douban.com/@User-Agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";String rating=str(x,board<2?"rating":"vote_average"),date=str(x,board<2?"releaseDate":"release_date");if(date.isEmpty())date=str(x,"first_air_date");out.add(new BoardItem(title.trim(),poster,rating,date.length()>=4?date.substring(0,4):""));if(out.size()>=60)break;}return out;
-        }catch(Exception e){return Collections.emptyList();}
+        try {
+            JsonElement root = JsonParser.parseString(raw);
+            JsonArray array = findBoardArray(root);
+            if (array == null) return Collections.emptyList();
+            List<BoardItem> out = new ArrayList<>();
+            for (JsonElement el : array) {
+                if (el == null || !el.isJsonObject()) continue;
+                JsonObject x = el.getAsJsonObject();
+                String title = first(x, "title", "name", "original_title", "original_name");
+                String poster = first(x, "posterPath", "poster_path", "poster", "cover", "pic", "image", "thumb", "backdropPath", "backdrop_path");
+                if (title.isEmpty() || poster.isEmpty()) continue;
+                if (!poster.startsWith("http://") && !poster.startsWith("https://")) poster = proxyImage(poster, "w500");
+                if ((poster.contains("doubanio.com") || poster.contains("douban.com")) && !poster.contains("@Referer=")) {
+                    poster += "@Referer=https://movie.douban.com/@User-Agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+                }
+                String rating = first(x, "rating", "vote_average", "score");
+                String date = first(x, "releaseDate", "release_date", "first_air_date", "air_date", "year");
+                out.add(new BoardItem(title.trim(), poster, rating, date.length() >= 4 ? date.substring(0, 4) : date));
+                if (out.size() >= 60) break;
+            }
+            return out;
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
     }
+
+    private static JsonArray findBoardArray(JsonElement element) {
+        if (element == null || element.isJsonNull()) return null;
+        if (element.isJsonArray()) return element.getAsJsonArray();
+        if (!element.isJsonObject()) return null;
+        JsonObject object = element.getAsJsonObject();
+        for (String key : new String[]{"items", "results", "list", "data", "records"}) {
+            if (!object.has(key) || object.get(key).isJsonNull()) continue;
+            JsonElement value = object.get(key);
+            if (value.isJsonArray()) return value.getAsJsonArray();
+            JsonArray nested = findBoardArray(value);
+            if (nested != null) return nested;
+        }
+        if (object.has("categories") && object.get("categories").isJsonObject()) {
+            JsonObject categories = object.getAsJsonObject("categories");
+            for (String key : new String[]{"movie", "series", "tv", "items"}) {
+                JsonArray nested = findBoardArray(categories.get(key));
+                if (nested != null) return nested;
+            }
+        }
+        return null;
+    }
+
+    private static String first(JsonObject object, String... keys) {
+        for (String key : keys) {
+            String value = str(object, key);
+            if (!value.isEmpty() && !"null".equalsIgnoreCase(value)) return value;
+        }
+        return "";
+    }
+
     private static String str(JsonObject x,String key){if(x==null||!x.has(key)||x.get(key).isJsonNull())return "";try{return x.get(key).getAsString().trim();}catch(Exception e){return "";}}
     private static String fetch(String url){try(okhttp3.Response r=OkHttp.newCall(url).execute()){return r.isSuccessful()&&r.body()!=null?r.body().string():"";}catch(Exception e){return "";}}
     private static File cache(String n){return new File(App.get().getFilesDir(),"newtv2_"+n+".json");}
