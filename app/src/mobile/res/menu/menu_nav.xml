@@ -13,11 +13,6 @@
         android:title="@string/nav_live"
         android:visible="false" />
 
-    <item
-        android:id="@+id/library"
-        android:icon="@drawable/ic_nav_vod"
-        android:title="@string/nav_library"
-        android:visible="false" />
 
     <item
         android:id="@+id/setting"

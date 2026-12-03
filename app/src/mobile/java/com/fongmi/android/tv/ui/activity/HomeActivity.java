@@ -206,7 +206,6 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     private void setNavigation() {
         mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(true);
         mBinding.navigation.getMenu().findItem(R.id.vod).setTitle(Setting.isMobileNewTV2Theme() ? R.string.nav_home : R.string.nav_vod);
-        mBinding.navigation.getMenu().findItem(R.id.library).setVisible(Setting.isMobileNewTV2Theme());
         mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(true);
         mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl());
     }
@@ -258,7 +257,6 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.setting) return mManager.change(1);
         if (item.getItemId() == R.id.vod) return mManager.change(0);
-        if (item.getItemId() == R.id.library) return mManager.change(7);
         if (item.getItemId() == R.id.live) return openLive();
         return false;
     }
@@ -286,8 +284,6 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     protected void onBackInvoked() {
         if (!mBinding.navigation.getMenu().findItem(R.id.vod).isVisible()) {
             setNavigation();
-        } else if (mManager.isVisible(7)) {
-            change(0);
         } else if (mManager.isVisible(4) || mManager.isVisible(5)) {
             change(2);
         } else if (mManager.isVisible(3) || mManager.isVisible(2) || mManager.isVisible(6)) {
