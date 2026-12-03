@@ -105,7 +105,7 @@ public class NewTV2MobileFragment extends BaseFragment {
         LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(38), dp(38));
         avatarParams.rightMargin = dp(10);
         toolbar.addView(sourceAvatar, avatarParams);
-        String sourceLogo = Config.vod().getLogo();
+        String sourceLogo = VodConfig.get().getConfig().getLogo();
         if (sourceLogo != null && !sourceLogo.trim().isEmpty()) {
             Glide.with(this).load(ImgUtil.getUrl(sourceLogo)).circleCrop().placeholder(avatarShape).into(sourceAvatar);
         }
