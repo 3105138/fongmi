@@ -300,11 +300,11 @@ public class NewTV2MobileFragment extends BaseFragment {
             backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
             ColorMatrix brightness = new ColorMatrix(new float[]{1.14f, 0, 0, 0, 10, 0, 1.14f, 0, 0, 10, 0, 0, 1.14f, 0, 10, 0, 0, 0, 1, 0});
             backdrop.setColorFilter(new ColorMatrixColorFilter(brightness));
-            FrameLayout.LayoutParams backdropParams = new FrameLayout.LayoutParams(-1, dp(221), Gravity.TOP);
+            FrameLayout.LayoutParams backdropParams = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP);
             frame.addView(backdrop, backdropParams);
             View shade = new View(parent.getContext());
             GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0x00151B25, 0x10151B25, 0x38151B25, 0xB8171E29});
+                    new int[]{0x00151B25, 0x08151B25, 0x48151B25, 0xF0151B25});
             shade.setBackground(gradient);
             FrameLayout.LayoutParams shadeParams = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP);
             frame.addView(shade, shadeParams);
