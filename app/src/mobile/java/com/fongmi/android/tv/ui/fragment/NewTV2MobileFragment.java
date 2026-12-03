@@ -111,7 +111,7 @@ public class NewTV2MobileFragment extends BaseFragment {
         heroPager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
         heroAdapter = new HeroAdapter();
         heroPager.setAdapter(heroAdapter);
-        content.addView(heroPager, new LinearLayout.LayoutParams(-1, dp(430)));
+        content.addView(heroPager, new LinearLayout.LayoutParams(-1, dp(350)));
 
         addSectionTitle("继续观看", true, v -> HistoryActivity.start(requireActivity()));
         RecyclerView history = horizontalList();
@@ -158,7 +158,7 @@ public class NewTV2MobileFragment extends BaseFragment {
         BoardAdapter adapter = new BoardAdapter();
         boardAdapters[index] = adapter;
         list.setAdapter(adapter);
-        content.addView(list, new LinearLayout.LayoutParams(-1, dp(226)));
+        content.addView(list, new LinearLayout.LayoutParams(-1, dp(196)));
     }
 
     private void addSectionTitle(String title, boolean top, View.OnClickListener action) {
@@ -280,24 +280,27 @@ public class NewTV2MobileFragment extends BaseFragment {
             frame.setBackgroundColor(BG);
             ImageView backdrop = new ImageView(parent.getContext());
             backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            frame.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout.LayoutParams backdropParams = new FrameLayout.LayoutParams(-1, dp(221), Gravity.TOP);
+            frame.addView(backdrop, backdropParams);
             View shade = new View(parent.getContext());
             GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                     new int[]{0xF5101116, 0xAA101116, 0x00101116});
             shade.setBackground(gradient);
-            frame.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout.LayoutParams shadeParams = new FrameLayout.LayoutParams(-1, dp(221), Gravity.TOP);
+            frame.addView(shade, shadeParams);
             LinearLayout details = new LinearLayout(parent.getContext());
             details.setOrientation(LinearLayout.VERTICAL);
-            details.setGravity(Gravity.BOTTOM);
-            details.setPadding(dp(22), 0, dp(22), dp(22));
+            details.setGravity(Gravity.TOP);
+            details.setBackgroundColor(BG);
+            details.setPadding(dp(18), dp(5), dp(18), dp(10));
             FrameLayout.LayoutParams detailsParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             frame.addView(details, detailsParams);
             ImageView logo = new ImageView(parent.getContext());
             logo.setScaleType(ImageView.ScaleType.FIT_START);
-            details.addView(logo, new LinearLayout.LayoutParams(dp(220), dp(82)));
+            details.addView(logo, new LinearLayout.LayoutParams(dp(180), dp(54)));
             TextView title = new TextView(parent.getContext());
             title.setTextColor(Color.WHITE);
-            title.setTextSize(27);
+            title.setTextSize(23);
             title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             details.addView(title);
             TextView meta = new TextView(parent.getContext());
@@ -308,8 +311,8 @@ public class NewTV2MobileFragment extends BaseFragment {
             details.addView(meta, mp);
             TextView overview = new TextView(parent.getContext());
             overview.setTextColor(0xFFE0E0E4);
-            overview.setTextSize(13);
-            overview.setMaxLines(3);
+            overview.setTextSize(12);
+            overview.setMaxLines(2);
             overview.setEllipsize(android.text.TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-1, -2);
             op.topMargin = dp(7);
@@ -421,16 +424,16 @@ public class NewTV2MobileFragment extends BaseFragment {
             posterShape.setCornerRadius(dp(10));
             poster.setBackground(posterShape);
             poster.setClipToOutline(true);
-            card.addView(poster, new LinearLayout.LayoutParams(dp(116), dp(164)));
+            card.addView(poster, new LinearLayout.LayoutParams(dp(96), dp(136)));
             TextView title = new TextView(parent.getContext());
             title.setTextColor(Color.WHITE); title.setTextSize(13); title.setMaxLines(1);
             title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(116), -2);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(96), -2);
             tp.topMargin = dp(6);
             card.addView(title, tp);
             TextView meta = new TextView(parent.getContext());
             meta.setTextColor(MUTED); meta.setTextSize(11);
-            card.addView(meta, new LinearLayout.LayoutParams(dp(116), -2));
+            card.addView(meta, new LinearLayout.LayoutParams(dp(96), -2));
             return new BoardHolder(card, poster, title, meta);
         }
         @Override public void onBindViewHolder(@NonNull BoardHolder holder, int position) {
