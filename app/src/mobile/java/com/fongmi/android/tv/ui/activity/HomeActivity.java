@@ -105,6 +105,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         if (savedInstanceState == null || !savedInstanceState.getBoolean(STATE_ACTION_HANDLED)) pendingAction = getIntent();
         orientation = getResources().getConfiguration().orientation;
         mBinding.navigation.setOnItemSelectedListener(this);
+        setNavigation();
         initFragment(savedInstanceState);
         Updater.get().start(this, false);
         checkPermission();
@@ -132,6 +133,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     }
 
     private void onConfigReady() {
+        setNavigation();
         actionReady = true;
         consumeAction();
     }

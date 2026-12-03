@@ -279,8 +279,12 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
                 .setSingleChoiceItems(themes, Setting.getMobileHomeTheme(), (dialog, which) -> {
                     Setting.putMobileHomeTheme(which);
                     mBinding.mobileThemeText.setText(themes[which]);
-                    RefreshEvent.theme();
                     dialog.dismiss();
+                    new MaterialAlertDialogBuilder(requireActivity())
+                            .setTitle(R.string.setting_mobile_theme)
+                            .setMessage(R.string.module_restart)
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
                 }).show();
     }
 

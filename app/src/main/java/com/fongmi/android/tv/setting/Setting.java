@@ -37,7 +37,7 @@ public class Setting {
     /** 手机版首页主题独立于电视版主题设置。 */
     public static int getMobileHomeTheme() {
         return Math.max(HOME_THEME_ORIGINAL, Math.min(HOME_THEME_NEWTV2,
-                Prefers.getInt("mobile_home_theme", HOME_THEME_ORIGINAL)));
+                Prefers.getInt("mobile_home_theme", HOME_THEME_NEWTV2)));
     }
 
     public static void putMobileHomeTheme(int theme) {
