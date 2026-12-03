@@ -4,6 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:background="#101116">
 
     <androidx.fragment.app.FragmentContainerView
@@ -15,11 +17,14 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/navigation"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="56dp"
         android:layout_alignParentBottom="true"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:background="#101116"
         app:elevation="0dp"
         app:itemIconTint="@color/selector_nav"
+        app:itemBackground="@drawable/bg_mobile_nav_item"
         app:labelVisibilityMode="unlabeled"
         app:menu="@menu/menu_nav" />
 

@@ -453,6 +453,24 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
             image.setBackground(historyShape);
             image.setClipToOutline(true);
             art.addView(image, new FrameLayout.LayoutParams(-1, -1));
+            TextView meta = new TextView(parent.getContext());
+            meta.setTextColor(Color.WHITE);
+            meta.setTextSize(10);
+            meta.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            meta.setGravity(Gravity.CENTER);
+            meta.setMaxLines(1);
+            meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            meta.setPadding(dp(5), dp(2), dp(5), dp(2));
+            meta.setShadowLayer(dp(2), 0, dp(1), Color.BLACK);
+            GradientDrawable metaBackground = new GradientDrawable();
+            metaBackground.setColor(0xB3101722);
+            metaBackground.setCornerRadius(dp(5));
+            meta.setBackground(metaBackground);
+            FrameLayout.LayoutParams metaParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+            metaParams.leftMargin = dp(7);
+            metaParams.rightMargin = dp(7);
+            metaParams.bottomMargin = dp(13);
+            art.addView(meta, metaParams);
             ProgressBar progress = new ProgressBar(parent.getContext(), null, android.R.attr.progressBarStyleHorizontal);
             progress.setMax(1000);
             progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFFB34D));
@@ -469,12 +487,6 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
             LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(dp(96), -2);
             np.topMargin = dp(6);
             card.addView(name, np);
-            TextView meta = new TextView(parent.getContext());
-            meta.setTextColor(MUTED); meta.setTextSize(11); meta.setMaxLines(1);
-            meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(96), -2);
-            mp.topMargin = dp(2);
-            card.addView(meta, mp);
             return new HistoryHolder(card, image, progress, name, meta);
         }
         @Override public void onBindViewHolder(@NonNull HistoryHolder holder, int position) {
