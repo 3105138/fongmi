@@ -52,6 +52,8 @@ import org.greenrobot.eventbus.ThreadMode;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Touch-first NewTV2 home for the mobile flavor. TV layouts and navigation remain untouched. */
 public class NewTV2MobileFragment extends BaseFragment {
@@ -59,6 +61,8 @@ public class NewTV2MobileFragment extends BaseFragment {
     private static final int BG = 0xFF151B25;
     private static final int BG_DEEP = 0xFF10151E;
     private static final int MUTED = 0xFF9A9DA7;
+    private static final Pattern EPISODE = Pattern.compile("(?i)(?:s\\d{1,2}e|ep|e)(\\d{1,3})");
+    private static final Pattern CHINESE_EPISODE = Pattern.compile("第\\s*(\\d{1,4})\\s*([集话回期篇])");
     private LinearLayout content;
     private ViewPager2 heroPager;
     private HeroAdapter heroAdapter;
@@ -110,6 +114,8 @@ public class NewTV2MobileFragment extends BaseFragment {
             Glide.with(this).load(ImgUtil.getUrl(sourceLogo)).circleCrop().placeholder(avatarShape).into(sourceAvatar);
         }
 
+        View toolbarSpacer = new View(requireContext());
+        toolbar.addView(toolbarSpacer, new LinearLayout.LayoutParams(0, 1, 1));
         addAction(toolbar, R.drawable.ic_action_search, v -> SearchActivity.start(requireActivity()));
         addAction(toolbar, R.drawable.ic_action_keep, v -> KeepActivity.start(requireActivity()));
         addAction(toolbar, R.drawable.ic_action_download, v -> DownloadActivity.start(requireActivity()));
@@ -407,13 +413,18 @@ public class NewTV2MobileFragment extends BaseFragment {
             historyShape.setColor(0xFF252832);
             historyShape.setCornerRadius(dp(10));
             art.setBackground(historyShape);
-            art.setClipToOutline(true);
+            art.setClipToOutline(false);
+            image.setBackground(historyShape);
+            image.setClipToOutline(true);
             art.addView(image, new FrameLayout.LayoutParams(-1, -1));
             ProgressBar progress = new ProgressBar(parent.getContext(), null, android.R.attr.progressBarStyleHorizontal);
             progress.setMax(1000);
             progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFFB34D));
             progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x66FFFFFF));
             FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(-1, dp(4), Gravity.BOTTOM);
+            pp.leftMargin = dp(4);
+            pp.rightMargin = dp(4);
+            pp.bottomMargin = dp(5);
             art.addView(progress, pp);
             card.addView(art, new LinearLayout.LayoutParams(dp(96), dp(136)));
             TextView name = new TextView(parent.getContext());
@@ -437,14 +448,14 @@ public class NewTV2MobileFragment extends BaseFragment {
             if (local != null && (!local.isFile() || local.length() == 0)) local = null;
             if (local != null) Glide.with(holder.image).load(local).centerCrop().into(holder.image);
             else Glide.with(holder.image).load(ImgUtil.getUrl(item.getVodPic())).centerCrop().into(holder.image);
-            holder.name.setText(item.getVodName() + (item.getVodRemarks().isEmpty() || item.getVodName().equals(item.getVodRemarks()) ? "" : " · " + item.getVodRemarks()));
+            holder.name.setText(item.getVodName());
             int percent = item.getDuration() > 0 && item.getPosition() >= 0
                     ? Math.max(0, Math.min(100, Math.round(item.getPosition() * 100f / item.getDuration()))) : -1;
             holder.progress.setProgress(percent < 0 ? 0 : percent * 10);
             holder.progress.setVisibility(percent < 0 ? View.GONE : View.VISIBLE);
-            String remarks = item.getVodName().equals(item.getVodRemarks()) ? "" : item.getVodRemarks().trim();
+            String episode = parseEpisode(item.getVodName().equals(item.getVodRemarks()) ? "" : item.getVodRemarks().trim());
             String progressText = percent >= 0 ? "已播:" + percent + "%" : "";
-            holder.meta.setText(remarks.isEmpty() ? progressText : progressText.isEmpty() ? remarks : remarks + " · " + progressText);
+            holder.meta.setText(episode.isEmpty() ? progressText : progressText.isEmpty() ? episode : episode + " · " + progressText);
             holder.itemView.setOnClickListener(v -> playHistory(item));
         }
         @Override public int getItemCount() { return items.size(); }
@@ -502,6 +513,16 @@ public class NewTV2MobileFragment extends BaseFragment {
         BoardHolder(View root, ImageView poster, TextView title, TextView meta) {
             super(root); this.poster=poster; this.title=title; this.meta=meta;
         }
+    }
+
+    private static String parseEpisode(String remarks) {
+        if (remarks == null || remarks.isEmpty()) return "";
+        Matcher cn = CHINESE_EPISODE.matcher(remarks);
+        if (cn.find()) return "第" + cn.group(1) + cn.group(2);
+        Matcher matcher = EPISODE.matcher(remarks);
+        if (matcher.find()) return "第" + matcher.group(1) + "集";
+        if (remarks.matches("\\\\d{1,3}")) return "第" + Integer.parseInt(remarks) + "集";
+        return remarks.length() > 8 ? remarks.substring(0, 8) : remarks;
     }
 
     private String meta(String rating, String year, String genre) {
