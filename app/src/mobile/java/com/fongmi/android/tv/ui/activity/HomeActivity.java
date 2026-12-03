@@ -151,6 +151,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
             case 5 -> SettingDecodeFragment.newInstance();
             case 6 -> ModuleFragment.newInstance();
             case 7 -> VodFragment.newInstance();
+            case 8 -> VodFragment.newInstance();
             default -> null;
         };
     }
@@ -227,6 +228,11 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         else mManager.change(position);
     }
 
+    public void showClassicVod() {
+        mManager.change(8);
+        RefreshEvent.home();
+    }
+
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onConfigEvent(ConfigEvent event) {
         switch (event.type()) {
@@ -290,7 +296,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
             change(1);
         } else if (mManager.isVisible(1)) {
             change(0);
-        } else if (mManager.canBack(0)) {
+        } else if (mManager.canBack(mManager.isVisible(8) ? 8 : 0)) {
             if (PlaybackService.isRunning()) Util.moveToBackground(this);
             else super.onBackInvoked();
         }
