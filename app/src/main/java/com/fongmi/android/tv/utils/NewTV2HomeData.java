@@ -37,7 +37,7 @@ public final class NewTV2HomeData {
     }
     public static final class BoardItem{
         private final String title,poster,rating,year;
-        BoardItem(String t,String p,String r,String y){title=t;poster=p;rating=r;year=y;}
+        public BoardItem(String t,String p,String r,String y){title=t;poster=p;rating=r;year=y;}
         public String getTitle(){return title;}public String getPoster(){return poster;}public String getRating(){return rating;}public String getYear(){return year;}
     }
     public static String proxyImage(String path,String size){return image(PROXY,size,path);}

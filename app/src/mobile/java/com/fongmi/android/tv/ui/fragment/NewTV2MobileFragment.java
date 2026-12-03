@@ -22,6 +22,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
@@ -34,6 +35,8 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Site;
+import com.fongmi.android.tv.bean.Result;
+import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.bean.TmdbArt;
 import com.fongmi.android.tv.ui.activity.DownloadActivity;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
@@ -44,6 +47,8 @@ import com.fongmi.android.tv.ui.dialog.SiteDialog;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.SiteListener;
+import com.fongmi.android.tv.model.SiteViewModel;
+import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.NewTV2HomeData;
 import com.fongmi.android.tv.utils.ImgUtil;
@@ -73,6 +78,9 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     private View historyTitle;
     private TextView sourceName;
     private RecyclerView historyList;
+    private final TextView[] boardTitles = new TextView[4];
+    private SiteViewModel sourceViewModel;
+    private boolean sourceMode;
     private final BoardAdapter[] boardAdapters = new BoardAdapter[4];
     private final Handler heroHandler = new Handler(Looper.getMainLooper());
     private final Runnable heroAutoScroll = new Runnable() {
@@ -180,14 +188,16 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     protected void initView() {
         EventBus.getDefault().register(this);
         loadHistory();
+        sourceViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
+        sourceViewModel.init().getResult().observe(getViewLifecycleOwner(), this::setSourceHome);
         NewTV2HomeData.loadHero(items -> {
-            if (!isAdded() || heroAdapter == null) return;
+            if (!isAdded() || heroAdapter == null || sourceMode) return;
             heroAdapter.setItems(items);
         });
         for (int i = 0; i < boardAdapters.length; i++) {
             final int index = i;
             NewTV2HomeData.loadBoard(i, items -> {
-                if (!isAdded() || boardAdapters[index] == null) return;
+                if (!isAdded() || boardAdapters[index] == null || (index == 0 && sourceMode)) return;
                 boardAdapters[index].setItems(items);
             });
         }
@@ -202,7 +212,8 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     }
 
     private void addBoardSection(String title, int index) {
-        addSectionTitle(title, false, null);
+        View heading = addSectionTitle(title, false, null);
+        if (heading instanceof ViewGroup group && group.getChildAt(0) instanceof TextView label) boardTitles[index] = label;
         RecyclerView list = horizontalList();
         BoardAdapter adapter = new BoardAdapter();
         boardAdapters[index] = adapter;
@@ -278,7 +289,40 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(com.fongmi.android.tv.event.RefreshEvent event) {
         if (event.getType() == com.fongmi.android.tv.event.RefreshEvent.Type.HISTORY) loadHistory();
-        else if (event.getType() == com.fongmi.android.tv.event.RefreshEvent.Type.HOME) updateSourceName();
+        else if (event.getType() == com.fongmi.android.tv.event.RefreshEvent.Type.HOME) {
+            updateSourceName();
+            loadSourceHome();
+        }
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onConfigEvent(ConfigEvent event) {
+        if (event.isVod()) loadSourceHome();
+    }
+
+    private void loadSourceHome() {
+        if (sourceViewModel == null || !isAdded()) return;
+        sourceMode = true;
+        if (boardTitles[0] != null) boardTitles[0].setText("当前站源推荐");
+        if (heroAdapter != null) heroAdapter.setItems(new ArrayList<>());
+        if (boardAdapters[0] != null) boardAdapters[0].setItems(new ArrayList<>());
+        sourceViewModel.homeContent();
+    }
+
+    private void setSourceHome(Result result) {
+        if (!isAdded() || result == null || heroAdapter == null || boardAdapters[0] == null) return;
+        List<HeroItem> heroes = new ArrayList<>();
+        List<NewTV2HomeData.BoardItem> cards = new ArrayList<>();
+        for (Vod vod : result.getList()) {
+            if (vod.getName().isEmpty()) continue;
+            String poster = ImgUtil.getUrl(vod.getPic());
+            heroes.add(new HeroItem(vod.getName(), vod.getContent(), vod.getYear(), vod.getTypeName(), "", poster, "", poster));
+            cards.add(new NewTV2HomeData.BoardItem(vod.getName(), poster, "", vod.getYear()));
+            if (cards.size() >= 60) break;
+        }
+        if (!heroes.isEmpty()) heroAdapter.setItems(heroes);
+        boardAdapters[0].setItems(cards);
+        if (heroes.isEmpty() && boardTitles[0] != null) boardTitles[0].setText("当前站源暂无首页推荐");
     }
 
     @Override
@@ -301,6 +345,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
         heroPager = null;
         heroAdapter = null;
         historyAdapter = null;
+        sourceViewModel = null;
         content = null;
         sourceName = null;
         super.onDestroyView();
