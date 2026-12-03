@@ -33,14 +33,17 @@ import com.fongmi.android.tv.api.TmdbStore;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.History;
+import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.TmdbArt;
 import com.fongmi.android.tv.ui.activity.DownloadActivity;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
+import com.fongmi.android.tv.ui.dialog.SiteDialog;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.impl.Callback;
+import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.NewTV2HomeData;
 import com.fongmi.android.tv.utils.ImgUtil;
@@ -56,7 +59,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Touch-first NewTV2 home for the mobile flavor. TV layouts and navigation remain untouched. */
-public class NewTV2MobileFragment extends BaseFragment {
+public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
 
     private static final int BG = 0xFF151B25;
     private static final int BG_DEEP = 0xFF10151E;
@@ -68,6 +71,7 @@ public class NewTV2MobileFragment extends BaseFragment {
     private HeroAdapter heroAdapter;
     private HistoryAdapter historyAdapter;
     private View historyTitle;
+    private TextView sourceName;
     private RecyclerView historyList;
     private final BoardAdapter[] boardAdapters = new BoardAdapter[4];
     private final Handler heroHandler = new Handler(Looper.getMainLooper());
@@ -106,9 +110,24 @@ public class NewTV2MobileFragment extends BaseFragment {
         avatarShape.setShape(GradientDrawable.OVAL);
         sourceAvatar.setBackground(avatarShape);
         sourceAvatar.setClipToOutline(true);
+        LinearLayout sourceGroup = new LinearLayout(requireContext());
+        sourceGroup.setGravity(Gravity.CENTER_VERTICAL);
+        sourceGroup.setClickable(true);
+        sourceGroup.setFocusable(true);
+        sourceGroup.setOnClickListener(v -> SiteDialog.create().change().show(this));
         LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(38), dp(38));
-        avatarParams.rightMargin = dp(10);
-        toolbar.addView(sourceAvatar, avatarParams);
+        avatarParams.rightMargin = dp(9);
+        sourceGroup.addView(sourceAvatar, avatarParams);
+        sourceName = new TextView(requireContext());
+        sourceName.setTextColor(Color.WHITE);
+        sourceName.setTextSize(14);
+        sourceName.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        sourceName.setMaxLines(1);
+        sourceName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sourceGroup.addView(sourceName, new LinearLayout.LayoutParams(dp(112), -2));
+        toolbar.addView(sourceGroup, new LinearLayout.LayoutParams(-2, dp(48)));
+        sourceGroup.setContentDescription("切换点播源");
+        updateSourceName();
         String sourceLogo = VodConfig.get().getConfig().getLogo();
         if (sourceLogo != null && !sourceLogo.trim().isEmpty()) {
             Glide.with(this).load(ImgUtil.getUrl(sourceLogo)).circleCrop().placeholder(avatarShape).into(sourceAvatar);
@@ -232,6 +251,18 @@ public class NewTV2MobileFragment extends BaseFragment {
         row.addView(button, new LinearLayout.LayoutParams(dp(44), dp(44)));
     }
 
+    private void updateSourceName() {
+        if (sourceName != null) {
+            String name = VodConfig.get().getHome().getName();
+            sourceName.setText(name.isEmpty() ? VodConfig.get().getConfig().getName() : name);
+        }
+    }
+
+    @Override
+    public void setSite(Site item) {
+        VodConfig.get().setHome(item);
+    }
+
     private void loadHistory() {
         if (historyAdapter == null) return;
         List<History> items = History.getNewTV2();
@@ -244,6 +275,7 @@ public class NewTV2MobileFragment extends BaseFragment {
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(com.fongmi.android.tv.event.RefreshEvent event) {
         if (event.getType() == com.fongmi.android.tv.event.RefreshEvent.Type.HISTORY) loadHistory();
+        else if (event.getType() == com.fongmi.android.tv.event.RefreshEvent.Type.HOME) updateSourceName();
     }
 
     @Override
@@ -267,6 +299,7 @@ public class NewTV2MobileFragment extends BaseFragment {
         heroAdapter = null;
         historyAdapter = null;
         content = null;
+        sourceName = null;
         super.onDestroyView();
     }
 
