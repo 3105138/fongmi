@@ -53,12 +53,15 @@ import java.util.List;
 /** Touch-first NewTV2 home for the mobile flavor. TV layouts and navigation remain untouched. */
 public class NewTV2MobileFragment extends BaseFragment {
 
-    private static final int BG = 0xFF101116;
+    private static final int BG = 0xFF151B25;
+    private static final int BG_DEEP = 0xFF10151E;
     private static final int MUTED = 0xFF9A9DA7;
     private LinearLayout content;
     private ViewPager2 heroPager;
     private HeroAdapter heroAdapter;
     private HistoryAdapter historyAdapter;
+    private View historyTitle;
+    private RecyclerView historyList;
     private final BoardAdapter[] boardAdapters = new BoardAdapter[4];
     private final Handler heroHandler = new Handler(Looper.getMainLooper());
     private final Runnable heroAutoScroll = new Runnable() {
@@ -79,7 +82,7 @@ public class NewTV2MobileFragment extends BaseFragment {
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
+        root.setBackground(background());
 
         LinearLayout toolbar = new LinearLayout(requireContext());
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
@@ -104,6 +107,7 @@ public class NewTV2MobileFragment extends BaseFragment {
 
         content = new LinearLayout(requireContext());
         content.setOrientation(LinearLayout.VERTICAL);
+        content.setBackground(background());
         content.setPadding(0, 0, 0, dp(24));
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
 
@@ -113,11 +117,12 @@ public class NewTV2MobileFragment extends BaseFragment {
         heroPager.setAdapter(heroAdapter);
         content.addView(heroPager, new LinearLayout.LayoutParams(-1, dp(350)));
 
-        addSectionTitle("继续观看", true, v -> HistoryActivity.start(requireActivity()));
-        RecyclerView history = horizontalList();
+        historyTitle = addSectionTitle("继续观看", true, v -> HistoryActivity.start(requireActivity()));
+        historyList = horizontalList();
         historyAdapter = new HistoryAdapter();
-        history.setAdapter(historyAdapter);
-        content.addView(history, new LinearLayout.LayoutParams(-1, dp(164)));
+        historyList.setAdapter(historyAdapter);
+        content.addView(historyList, new LinearLayout.LayoutParams(-1, dp(166)));
+        loadHistory();
 
         addBoardSection("最新电影", 0);
         addBoardSection("最新剧集", 1);
@@ -161,7 +166,7 @@ public class NewTV2MobileFragment extends BaseFragment {
         content.addView(list, new LinearLayout.LayoutParams(-1, dp(196)));
     }
 
-    private void addSectionTitle(String title, boolean top, View.OnClickListener action) {
+    private View addSectionTitle(String title, boolean top, View.OnClickListener action) {
         LinearLayout row = new LinearLayout(requireContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(18), dp(top ? 14 : 22), dp(18), dp(10));
@@ -180,6 +185,7 @@ public class NewTV2MobileFragment extends BaseFragment {
             more.setOnClickListener(action);
             row.addView(more);
         }
+        return row;
     }
 
     private RecyclerView horizontalList() {
@@ -205,7 +211,12 @@ public class NewTV2MobileFragment extends BaseFragment {
     }
 
     private void loadHistory() {
-        if (historyAdapter != null) historyAdapter.setItems(History.getNewTV2());
+        if (historyAdapter == null) return;
+        List<History> items = History.getNewTV2();
+        historyAdapter.setItems(items);
+        int visibility = items.isEmpty() ? View.GONE : View.VISIBLE;
+        if (historyTitle != null) historyTitle.setVisibility(visibility);
+        if (historyList != null) historyList.setVisibility(visibility);
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -256,6 +267,11 @@ public class NewTV2MobileFragment extends BaseFragment {
         });
     }
 
+    private GradientDrawable background() {
+        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF202A39, 0xFF171E29, BG_DEEP});
+    }
+
     private int dp(float value) {
         return Math.round(value * requireContext().getResources().getDisplayMetrics().density);
     }
@@ -283,15 +299,15 @@ public class NewTV2MobileFragment extends BaseFragment {
             FrameLayout.LayoutParams backdropParams = new FrameLayout.LayoutParams(-1, dp(221), Gravity.TOP);
             frame.addView(backdrop, backdropParams);
             View shade = new View(parent.getContext());
-            GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                    new int[]{0xF5101116, 0xAA101116, 0x00101116});
+            GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0x00151B25, 0x18151B25, 0x68151B25, 0xE8171E29});
             shade.setBackground(gradient);
-            FrameLayout.LayoutParams shadeParams = new FrameLayout.LayoutParams(-1, dp(221), Gravity.TOP);
+            FrameLayout.LayoutParams shadeParams = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP);
             frame.addView(shade, shadeParams);
             LinearLayout details = new LinearLayout(parent.getContext());
             details.setOrientation(LinearLayout.VERTICAL);
             details.setGravity(Gravity.TOP);
-            details.setBackgroundColor(BG);
+            details.setBackgroundColor(Color.TRANSPARENT);
             details.setPadding(dp(18), dp(5), dp(18), dp(10));
             FrameLayout.LayoutParams detailsParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             frame.addView(details, detailsParams);
@@ -379,11 +395,11 @@ public class NewTV2MobileFragment extends BaseFragment {
             progress.setMax(100);
             FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(-1, dp(3), Gravity.BOTTOM);
             art.addView(progress, pp);
-            card.addView(art, new LinearLayout.LayoutParams(dp(184), dp(104)));
+            card.addView(art, new LinearLayout.LayoutParams(dp(96), dp(136)));
             TextView name = new TextView(parent.getContext());
             name.setTextColor(Color.WHITE); name.setTextSize(13); name.setMaxLines(1);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(dp(184), -2);
+            LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(dp(96), -2);
             np.topMargin = dp(6);
             card.addView(name, np);
             return new HistoryHolder(card, image, progress, name);
@@ -391,7 +407,7 @@ public class NewTV2MobileFragment extends BaseFragment {
         @Override public void onBindViewHolder(@NonNull HistoryHolder holder, int position) {
             History item = items.get(position); holder.item = item;
             TmdbArt art = TmdbStore.find(item.getVodName());
-            File local = art != null && art.hasBackdrop() ? art.getBackdropFile() : null;
+            File local = art != null && art.hasPoster() ? art.getPosterFile() : null;
             if (local != null) Glide.with(holder.image).load(local).centerCrop().into(holder.image);
             else Glide.with(holder.image).load(ImgUtil.getUrl(item.getVodPic())).centerCrop().into(holder.image);
             holder.name.setText(item.getVodName() + (item.getVodRemarks().isEmpty() || item.getVodName().equals(item.getVodRemarks()) ? "" : " · " + item.getVodRemarks()));
