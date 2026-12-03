@@ -5,6 +5,7 @@ import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
 import android.os.Handler;
 import android.os.Looper;
@@ -82,21 +83,32 @@ public class NewTV2MobileFragment extends BaseFragment {
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        LinearLayout root = new LinearLayout(requireContext());
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(requireContext());
         root.setBackground(background());
 
         LinearLayout toolbar = new LinearLayout(requireContext());
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(16), dp(4), dp(12), dp(4));
-        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(52)));
+        toolbar.setPadding(dp(12), dp(4), dp(12), dp(4));
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable toolbarBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xCC101722, 0x66101722, 0x00101722});
+        toolbar.setBackground(toolbarBg);
+        toolbar.setElevation(dp(8));
 
-        TextView brand = new TextView(requireContext());
-        brand.setText(R.string.app_name);
-        brand.setTextColor(Color.WHITE);
-        brand.setTextSize(20);
-        brand.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        toolbar.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView sourceAvatar = new ImageView(requireContext());
+        sourceAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable avatarShape = new GradientDrawable();
+        avatarShape.setColor(0xFF344052);
+        avatarShape.setShape(GradientDrawable.OVAL);
+        sourceAvatar.setBackground(avatarShape);
+        sourceAvatar.setClipToOutline(true);
+        LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(38), dp(38));
+        avatarParams.rightMargin = dp(10);
+        toolbar.addView(sourceAvatar, avatarParams);
+        String sourceLogo = Config.vod().getLogo();
+        if (sourceLogo != null && !sourceLogo.trim().isEmpty()) {
+            Glide.with(this).load(ImgUtil.getUrl(sourceLogo)).circleCrop().placeholder(avatarShape).into(sourceAvatar);
+        }
 
         addAction(toolbar, R.drawable.ic_action_search, v -> SearchActivity.start(requireActivity()));
         addAction(toolbar, R.drawable.ic_action_keep, v -> KeepActivity.start(requireActivity()));
@@ -105,7 +117,9 @@ public class NewTV2MobileFragment extends BaseFragment {
         ScrollView scroll = new ScrollView(requireContext());
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams toolbarParams = new FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP);
+        root.addView(toolbar, toolbarParams);
 
         content = new LinearLayout(requireContext());
         content.setOrientation(LinearLayout.VERTICAL);
@@ -117,7 +131,7 @@ public class NewTV2MobileFragment extends BaseFragment {
         heroPager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
         heroAdapter = new HeroAdapter();
         heroPager.setAdapter(heroAdapter);
-        content.addView(heroPager, new LinearLayout.LayoutParams(-1, dp(350)));
+        content.addView(heroPager, new LinearLayout.LayoutParams(-1, dp(402)));
 
         historyTitle = addSectionTitle("继续观看", true, v -> HistoryActivity.start(requireActivity()));
         historyList = horizontalList();
@@ -396,8 +410,10 @@ public class NewTV2MobileFragment extends BaseFragment {
             art.setClipToOutline(true);
             art.addView(image, new FrameLayout.LayoutParams(-1, -1));
             ProgressBar progress = new ProgressBar(parent.getContext(), null, android.R.attr.progressBarStyleHorizontal);
-            progress.setMax(100);
-            FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(-1, dp(3), Gravity.BOTTOM);
+            progress.setMax(1000);
+            progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFFB34D));
+            progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x66FFFFFF));
+            FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(-1, dp(4), Gravity.BOTTOM);
             art.addView(progress, pp);
             card.addView(art, new LinearLayout.LayoutParams(dp(96), dp(136)));
             TextView name = new TextView(parent.getContext());
@@ -406,7 +422,13 @@ public class NewTV2MobileFragment extends BaseFragment {
             LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(dp(96), -2);
             np.topMargin = dp(6);
             card.addView(name, np);
-            return new HistoryHolder(card, image, progress, name);
+            TextView meta = new TextView(parent.getContext());
+            meta.setTextColor(MUTED); meta.setTextSize(11); meta.setMaxLines(1);
+            meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(96), -2);
+            mp.topMargin = dp(2);
+            card.addView(meta, mp);
+            return new HistoryHolder(card, image, progress, name, meta);
         }
         @Override public void onBindViewHolder(@NonNull HistoryHolder holder, int position) {
             History item = items.get(position); holder.item = item;
@@ -417,17 +439,21 @@ public class NewTV2MobileFragment extends BaseFragment {
             else Glide.with(holder.image).load(ImgUtil.getUrl(item.getVodPic())).centerCrop().into(holder.image);
             holder.name.setText(item.getVodName() + (item.getVodRemarks().isEmpty() || item.getVodName().equals(item.getVodRemarks()) ? "" : " · " + item.getVodRemarks()));
             int percent = item.getDuration() > 0 && item.getPosition() >= 0
-                    ? Math.max(0, Math.min(100, Math.round(item.getPosition() * 100f / item.getDuration()))) : 0;
-            holder.progress.setProgress(percent);
+                    ? Math.max(0, Math.min(100, Math.round(item.getPosition() * 100f / item.getDuration()))) : -1;
+            holder.progress.setProgress(percent < 0 ? 0 : percent * 10);
+            holder.progress.setVisibility(percent < 0 ? View.GONE : View.VISIBLE);
+            String remarks = item.getVodName().equals(item.getVodRemarks()) ? "" : item.getVodRemarks().trim();
+            String progressText = percent >= 0 ? "已播:" + percent + "%" : "";
+            holder.meta.setText(remarks.isEmpty() ? progressText : progressText.isEmpty() ? remarks : remarks + " · " + progressText);
             holder.itemView.setOnClickListener(v -> playHistory(item));
         }
         @Override public int getItemCount() { return items.size(); }
     }
 
     private final class HistoryHolder extends RecyclerView.ViewHolder {
-        final ImageView image; final ProgressBar progress; final TextView name; History item;
-        HistoryHolder(View root, ImageView image, ProgressBar progress, TextView name) {
-            super(root); this.image=image; this.progress=progress; this.name=name;
+        final ImageView image; final ProgressBar progress; final TextView name, meta; History item;
+        HistoryHolder(View root, ImageView image, ProgressBar progress, TextView name, TextView meta) {
+            super(root); this.image=image; this.progress=progress; this.name=name; this.meta=meta;
         }
     }
 
