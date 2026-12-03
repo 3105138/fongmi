@@ -407,7 +407,8 @@ public class NewTV2MobileFragment extends BaseFragment {
         @Override public void onBindViewHolder(@NonNull HistoryHolder holder, int position) {
             History item = items.get(position); holder.item = item;
             TmdbArt art = TmdbStore.find(item.getVodName());
-            File local = art != null && art.hasPoster() ? art.getPosterFile() : null;
+            File local = art != null ? art.getPosterFile() : null;
+            if (local != null && (!local.isFile() || local.length() == 0)) local = null;
             if (local != null) Glide.with(holder.image).load(local).centerCrop().into(holder.image);
             else Glide.with(holder.image).load(ImgUtil.getUrl(item.getVodPic())).centerCrop().into(holder.image);
             holder.name.setText(item.getVodName() + (item.getVodRemarks().isEmpty() || item.getVodName().equals(item.getVodRemarks()) ? "" : " · " + item.getVodRemarks()));
