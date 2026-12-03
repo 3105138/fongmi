@@ -25,7 +25,6 @@
         app:elevation="0dp"
         app:itemIconTint="@color/selector_nav"
         app:itemBackground="@android:color/transparent"
-        app:itemActiveIndicatorEnabled="false"
         app:itemRippleColor="@android:color/transparent"
         app:labelVisibilityMode="unlabeled"
         app:menu="@menu/menu_nav" />
