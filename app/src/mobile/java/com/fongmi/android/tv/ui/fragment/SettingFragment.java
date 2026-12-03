@@ -282,7 +282,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
                     dialog.dismiss();
                     new MaterialAlertDialogBuilder(requireActivity())
                             .setTitle(R.string.setting_mobile_theme)
-                            .setMessage(R.string.module_restart)
+                            .setMessage("重启app生效")
                             .setPositiveButton(android.R.string.ok, null)
                             .show();
                 }).show();

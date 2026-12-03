@@ -235,6 +235,12 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         RefreshEvent.home();
     }
 
+    public void showNewTV2Home() {
+        mBinding.navigation.getMenu().findItem(R.id.vod).setChecked(true);
+        mManager.change(0);
+        RefreshEvent.home();
+    }
+
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onConfigEvent(ConfigEvent event) {
         switch (event.type()) {

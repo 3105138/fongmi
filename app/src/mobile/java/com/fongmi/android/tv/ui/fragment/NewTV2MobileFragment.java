@@ -266,8 +266,14 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
 
     @Override
     public void setSite(Site item) {
-        VodConfig.get().setHome(item);
-        if (isAdded() && requireActivity() instanceof HomeActivity activity) activity.showClassicVod();
+        VodConfig config = VodConfig.get();
+        config.setHome(item);
+        List<Site> sites = config.getSites();
+        boolean firstSite = !sites.isEmpty() && sites.get(0).equals(item);
+        if (isAdded() && requireActivity() instanceof HomeActivity activity) {
+            if (firstSite) activity.showNewTV2Home();
+            else activity.showClassicVod();
+        }
     }
 
     private void loadHistory() {
