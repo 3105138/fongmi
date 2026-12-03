@@ -311,12 +311,12 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
 
     private void setSourceHome(Result result) {
         if (!isAdded() || result == null || heroAdapter == null || boardAdapters[0] == null) return;
-        List<HeroItem> heroes = new ArrayList<>();
+        List<NewTV2HomeData.HeroItem> heroes = new ArrayList<>();
         List<NewTV2HomeData.BoardItem> cards = new ArrayList<>();
         for (Vod vod : result.getList()) {
             if (vod.getName().isEmpty()) continue;
             String poster = ImgUtil.getUrl(vod.getPic());
-            heroes.add(new HeroItem(vod.getName(), vod.getContent(), vod.getYear(), vod.getTypeName(), "", poster, "", poster));
+            heroes.add(new NewTV2HomeData.HeroItem(vod.getName(), vod.getContent(), vod.getYear(), vod.getTypeName(), "", poster, "", poster));
             cards.add(new NewTV2HomeData.BoardItem(vod.getName(), poster, "", vod.getYear()));
             if (cards.size() >= 60) break;
         }
