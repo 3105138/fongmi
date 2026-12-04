@@ -380,13 +380,15 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
             return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                     new int[]{0xFF202A39, 0xFF171E29, BG_DEEP});
         }
-        // Keep the NewTV2 dark appearance while blending the selected theme color
-        // into the background so custom and automatic colors are visibly reflected.
-        int top = blendColor(0xFF202A39, accent, 0.38f);
-        int middle = blendColor(0xFF171E29, accent, 0.27f);
-        int bottom = blendColor(BG_DEEP, accent, 0.16f);
+        // Use a brighter, more saturated accent-led gradient while retaining
+        // a dark lower edge so white text and poster artwork remain readable.
+        int highlight = blendColor(accent, Color.WHITE, 0.12f);
+        int top = blendColor(0xFF202A39, accent, 0.78f);
+        int middle = blendColor(0xFF171E29, accent, 0.58f);
+        int lower = blendColor(BG_DEEP, accent, 0.36f);
+        int bottom = blendColor(BG_DEEP, accent, 0.20f);
         return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{top, middle, bottom});
+                new int[]{highlight, top, middle, lower, bottom});
     }
 
     private int blendColor(int base, int accent, float amount) {
