@@ -48,6 +48,7 @@ import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.NewTV2HomeData;
 import com.fongmi.android.tv.utils.ImgUtil;
+import com.fongmi.android.tv.setting.Setting;
 
 import com.fongmi.android.tv.event.ConfigEvent;
 
@@ -374,8 +375,26 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     }
 
     private GradientDrawable background() {
+        int accent = Setting.getDynamicColor();
+        if (accent == 0) {
+            return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xFF202A39, 0xFF171E29, BG_DEEP});
+        }
+        // Keep the NewTV2 dark appearance while blending the selected theme color
+        // into the background so custom and automatic colors are visibly reflected.
+        int top = blendColor(0xFF202A39, accent, 0.38f);
+        int middle = blendColor(0xFF171E29, accent, 0.27f);
+        int bottom = blendColor(BG_DEEP, accent, 0.16f);
         return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFF202A39, 0xFF171E29, BG_DEEP});
+                new int[]{top, middle, bottom});
+    }
+
+    private int blendColor(int base, int accent, float amount) {
+        float inverse = 1f - amount;
+        return Color.rgb(
+                Math.round(Color.red(base) * inverse + Color.red(accent) * amount),
+                Math.round(Color.green(base) * inverse + Color.green(accent) * amount),
+                Math.round(Color.blue(base) * inverse + Color.blue(accent) * amount));
     }
 
     private int dp(float value) {
