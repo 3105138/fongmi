@@ -49,6 +49,8 @@ import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.NewTV2HomeData;
 import com.fongmi.android.tv.utils.ImgUtil;
 
+import com.fongmi.android.tv.event.ConfigEvent;
+
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -68,6 +70,10 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     private static final Pattern EPISODE = Pattern.compile("(?i)(?:s\\d{1,2}e|ep|e)(\\d{1,3})");
     private static final Pattern CHINESE_EPISODE = Pattern.compile("第\\s*(\\d{1,4})\\s*([集话回期篇])");
     private LinearLayout content;
+    private ScrollView homeScroll;
+    private LinearLayout homeToolbar;
+    private ProgressBar startupLoading;
+    private boolean homeDataRequested;
     private ViewPager2 heroPager;
     private HeroAdapter heroAdapter;
     private HistoryAdapter historyAdapter;
@@ -97,6 +103,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
         root.setBackground(background());
 
         LinearLayout toolbar = new LinearLayout(requireContext());
+        homeToolbar = toolbar;
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(dp(12), dp(4), dp(12), dp(4));
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
@@ -145,6 +152,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
         addAction(toolbar, R.drawable.ic_action_download, v -> DownloadActivity.start(requireActivity()));
 
         ScrollView scroll = new ScrollView(requireContext());
+        homeScroll = scroll;
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
@@ -175,6 +183,11 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
         addBoardSection("热门电影", 2);
         addBoardSection("热门剧集", 3);
 
+        startupLoading = new ProgressBar(requireContext());
+        startupLoading.setIndeterminate(true);
+        root.addView(startupLoading, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER));
+        setHomeLoading(VodConfig.get().getSites().isEmpty());
+
         return () -> root;
     }
 
@@ -182,6 +195,21 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     protected void initView() {
         EventBus.getDefault().register(this);
         loadHistory();
+        if (VodConfig.get().getSites().isEmpty()) setHomeLoading(true);
+        else showHomeContent();
+    }
+
+    private void setHomeLoading(boolean loading) {
+        if (homeScroll != null) homeScroll.setVisibility(loading ? View.GONE : View.VISIBLE);
+        if (homeToolbar != null) homeToolbar.setVisibility(loading ? View.GONE : View.VISIBLE);
+        if (startupLoading != null) startupLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
+    }
+
+    private void showHomeContent() {
+        if (homeScroll == null) return;
+        setHomeLoading(false);
+        if (homeDataRequested) return;
+        homeDataRequested = true;
         NewTV2HomeData.loadHero(items -> {
             if (!isAdded() || heroAdapter == null) return;
             heroAdapter.setItems(items);
@@ -286,6 +314,11 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onConfigEvent(ConfigEvent event) {
+        if (event.isVod()) showHomeContent();
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(com.fongmi.android.tv.event.RefreshEvent event) {
         if (event.getType() == com.fongmi.android.tv.event.RefreshEvent.Type.HISTORY) loadHistory();
         else if (event.getType() == com.fongmi.android.tv.event.RefreshEvent.Type.HOME) updateSourceName();
@@ -313,6 +346,10 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
         heroAdapter = null;
         historyAdapter = null;
         content = null;
+        homeScroll = null;
+        homeToolbar = null;
+        startupLoading = null;
+        homeDataRequested = false;
         sourceName = null;
         super.onDestroyView();
     }
@@ -469,8 +506,11 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
             meta.setTextSize(10);
             meta.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             meta.setGravity(Gravity.CENTER);
-            meta.setMaxLines(1);
-            meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            meta.setSingleLine(true);
+            meta.setHorizontallyScrolling(true);
+            meta.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+            meta.setMarqueeRepeatLimit(-1);
+            meta.setSelected(true);
             meta.setPadding(dp(5), dp(2), dp(5), dp(2));
             meta.setShadowLayer(dp(2), 0, dp(1), Color.BLACK);
             GradientDrawable metaBackground = new GradientDrawable();
@@ -580,8 +620,8 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
         if (cn.find()) return "第" + cn.group(1) + cn.group(2);
         Matcher matcher = EPISODE.matcher(remarks);
         if (matcher.find()) return "第" + matcher.group(1) + "集";
-        if (remarks.matches("\\\\d{1,3}")) return "第" + Integer.parseInt(remarks) + "集";
-        return remarks.length() > 8 ? remarks.substring(0, 8) : remarks;
+        if (remarks.matches("\\d{1,3}")) return "第" + Integer.parseInt(remarks) + "集";
+        return remarks;
     }
 
     private String meta(String rating, String year, String genre) {
