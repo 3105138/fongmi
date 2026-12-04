@@ -375,28 +375,10 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     }
 
     private GradientDrawable background() {
-        int accent = Setting.getDynamicColor();
-        if (accent == 0) {
-            return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xFF202A39, 0xFF171E29, BG_DEEP});
-        }
-        // Use a brighter, more saturated accent-led gradient while retaining
-        // a dark lower edge so white text and poster artwork remain readable.
-        int highlight = blendColor(accent, Color.WHITE, 0.12f);
-        int top = blendColor(0xFF202A39, accent, 0.78f);
-        int middle = blendColor(0xFF171E29, accent, 0.58f);
-        int lower = blendColor(BG_DEEP, accent, 0.36f);
-        int bottom = blendColor(BG_DEEP, accent, 0.20f);
+        // Restore the original NewTV2 navy gradient. Theme color remains
+        // available for controls and selected states, not the page backdrop.
         return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{highlight, top, middle, lower, bottom});
-    }
-
-    private int blendColor(int base, int accent, float amount) {
-        float inverse = 1f - amount;
-        return Color.rgb(
-                Math.round(Color.red(base) * inverse + Color.red(accent) * amount),
-                Math.round(Color.green(base) * inverse + Color.green(accent) * amount),
-                Math.round(Color.blue(base) * inverse + Color.blue(accent) * amount));
+                new int[]{0xFF202A39, 0xFF171E29, BG_DEEP});
     }
 
     private int dp(float value) {
