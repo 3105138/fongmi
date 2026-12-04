@@ -101,7 +101,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         FrameLayout root = new FrameLayout(requireContext());
-        root.setBackground(background());
+        root.setBackgroundColor(Color.TRANSPARENT);
 
         LinearLayout toolbar = new LinearLayout(requireContext());
         homeToolbar = toolbar;
@@ -162,7 +162,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
 
         content = new LinearLayout(requireContext());
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setBackground(background());
+        
         content.setPadding(0, 0, 0, dp(24));
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
 
@@ -374,13 +374,6 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
         });
     }
 
-    private GradientDrawable background() {
-        // Restore the original NewTV2 navy gradient. Theme color remains
-        // available for controls and selected states, not the page backdrop.
-        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFF202A39, 0xFF171E29, BG_DEEP});
-    }
-
     private int dp(float value) {
         return Math.round(value * requireContext().getResources().getDisplayMetrics().density);
     }
@@ -402,7 +395,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
             frame.setLayoutParams(new RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
-            frame.setBackgroundColor(BG);
+            frame.setBackgroundColor(Color.TRANSPARENT);
             ImageView backdrop = new ImageView(parent.getContext());
             backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
             ColorMatrix brightness = new ColorMatrix(new float[]{1.14f, 0, 0, 0, 10, 0, 1.14f, 0, 0, 10, 0, 0, 1.14f, 0, 10, 0, 0, 0, 1, 0});
