@@ -22,7 +22,7 @@
         android:layout_height="match_parent"
         android:background="@android:color/transparent"
         android:fillViewport="true"
-        android:overScrollMode="never"
+        android:overScrollMode="never">
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="match_parent"
