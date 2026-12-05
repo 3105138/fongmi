@@ -1,23 +1,23 @@
 
-name: Build FongMi 5.8.9 TV APK (reuse successful MPV artifacts)
+name: Build FongMi 5.8.9 Mobile APK (reuse successful MPV artifacts)
 
 on:
   push:
     branches:
       - upgrade/5.8.8-test
       - upgrade/5.8.8-download-test
-      - upgrade/newtv2-theme-test
       - feature/search-exact-danmaku-toggle
       - fongmi
+      - upgrade/newtv2-theme-test
   workflow_dispatch:
     inputs:
       edition:
-        description: Build TV (Leanback) APK only
+        description: Build Mobile APK only
         required: true
-        default: leanback
+        default: mobile
         type: choice
         options:
-          - leanback
+          - mobile
 
 permissions:
   contents: read
@@ -407,15 +407,15 @@ jobs:
           set -euo pipefail
 
           ./gradlew \
-            :app:verifyLeanbackReleaseMpvNative \
+            :app:verifyMobileReleaseMpvNative \
             --no-daemon \
             --stacktrace
 
-      - name: Build FongMi 5.8.9 TV APK (Leanback only)
+      - name: Build FongMi 5.8.9 Mobile APK only
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleLeanbackRelease \
+          ./gradlew :app:assembleMobileRelease \
             --no-daemon --stacktrace
 
       - name: Collect APK
@@ -438,7 +438,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: FongMi-5.8.9-TV-Leanback
+          name: FongMi-5.8.9-Mobile
           path: output/*.apk
           if-no-files-found: error
 
@@ -446,10 +446,12 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: FongMi-5.8.9-TV-diagnostics
+          name: FongMi-5.8.9-Mobile-diagnostics
           path: |
             native-elf-check/
             official-media3/libraries/mpvplayer/buildout/outputs/
             official-media3/libraries/decoder_ffmpeg/buildout/outputs/
             app/build/reports/
           if-no-files-found: ignore
+
+# Mobile-only build workflow; MPV artifacts are reused.

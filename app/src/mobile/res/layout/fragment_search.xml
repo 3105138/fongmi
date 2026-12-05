@@ -4,14 +4,16 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="@android:color/transparent">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         app:menu="@menu/menu_search"
-        app:navigationIconTint="@android:color/white">
+        app:navigationIconTint="@android:color/white"
+        android:background="@android:color/transparent">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/keyword"
@@ -35,7 +37,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
-        android:overScrollMode="never">
+        android:overScrollMode="never"
+        android:background="@android:color/transparent">
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="match_parent"

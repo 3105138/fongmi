@@ -13,6 +13,7 @@
         android:title="@string/nav_live"
         android:visible="false" />
 
+
     <item
         android:id="@+id/setting"
         android:icon="@drawable/ic_nav_setting"

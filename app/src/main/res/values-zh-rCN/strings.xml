@@ -602,4 +602,7 @@
     <string name="dialog_min_choices">请选择至少 %1$d 个选项</string>
     <string name="dialog_max_choices">请选择最多 %1$d 个选项</string>
 
+    <string name="setting_mobile_theme">手机版首页风格</string>
+    <string name="theme_original">原版风格</string>
+    <string name="theme_newtv2">NewTV2 风格</string>
 </resources>

@@ -37,9 +37,11 @@ import com.fongmi.android.tv.playback.ExternalPlayback;
 import com.fongmi.android.tv.receiver.ShortcutReceiver;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.PlaybackService;
+import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
 import com.fongmi.android.tv.ui.fragment.ModuleFragment;
+import com.fongmi.android.tv.ui.fragment.NewTV2MobileFragment;
 import com.fongmi.android.tv.ui.fragment.SettingDanmakuFragment;
 import com.fongmi.android.tv.ui.fragment.SettingDecodeFragment;
 import com.fongmi.android.tv.ui.fragment.SettingFragment;
@@ -103,6 +105,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         if (savedInstanceState == null || !savedInstanceState.getBoolean(STATE_ACTION_HANDLED)) pendingAction = getIntent();
         orientation = getResources().getConfiguration().orientation;
         mBinding.navigation.setOnItemSelectedListener(this);
+        setNavigation();
         initFragment(savedInstanceState);
         Updater.get().start(this, false);
         checkPermission();
@@ -130,6 +133,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     }
 
     private void onConfigReady() {
+        setNavigation();
         actionReady = true;
         consumeAction();
     }
@@ -141,13 +145,15 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
 
     private Fragment createFragment(int position) {
         return switch (position) {
-            case 0 -> VodFragment.newInstance();
+            case 0 -> Setting.isMobileNewTV2Theme() ? NewTV2MobileFragment.newInstance() : VodFragment.newInstance();
             case 1 -> SettingFragment.newInstance();
             case 2 -> SettingPlayerFragment.newInstance();
             case 3 -> SettingDanmakuFragment.newInstance();
             case 4 -> SettingPreloadFragment.newInstance();
             case 5 -> SettingDecodeFragment.newInstance();
             case 6 -> ModuleFragment.newInstance();
+            case 7 -> VodFragment.newInstance();
+            case 8 -> VodFragment.newInstance();
             default -> null;
         };
     }
@@ -202,6 +208,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
 
     private void setNavigation() {
         mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(true);
+        mBinding.navigation.getMenu().findItem(R.id.vod).setTitle(Setting.isMobileNewTV2Theme() ? R.string.nav_home : R.string.nav_vod);
         mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(true);
         mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl());
     }
@@ -221,6 +228,17 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     public void change(int position) {
         if (position < 2) mBinding.navigation.setSelectedItemId(position == 0 ? R.id.vod : R.id.setting);
         else mManager.change(position);
+    }
+
+    public void showClassicVod() {
+        mManager.change(8);
+        RefreshEvent.home();
+    }
+
+    public void showNewTV2Home() {
+        mBinding.navigation.getMenu().findItem(R.id.vod).setChecked(true);
+        mManager.change(0);
+        RefreshEvent.home();
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -286,7 +304,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
             change(1);
         } else if (mManager.isVisible(1)) {
             change(0);
-        } else if (mManager.canBack(0)) {
+        } else if (mManager.canBack(mManager.isVisible(8) ? 8 : 0)) {
             if (PlaybackService.isRunning()) Util.moveToBackground(this);
             else super.onBackInvoked();
         }
