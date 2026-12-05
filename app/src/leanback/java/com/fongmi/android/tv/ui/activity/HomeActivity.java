@@ -116,6 +116,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private ActivityHomeBinding mBinding;
     private boolean mUseNewTV2Layout;
+    private boolean mUseNewTV2Content;
     private ArrayObjectAdapter mHistoryAdapter;
     private ArrayObjectAdapter mFuncAdapter;
     private ArrayObjectAdapter mAdapter;
@@ -159,19 +160,19 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         return VodConfig.get().getConfig();
     }
 
-    /** Match the mobile NewTV2 source rule: only the first configured VOD site uses the new home. */
-    private boolean shouldUseNewTV2Home() {
+    /** Keep the NewTV2 TV shell when enabled; only the home content follows the first-site rule. */
+    private boolean shouldUseNewTV2Content(Site selectedSite) {
         if (!Setting.isNewTV2Theme()) return false;
         List<Site> sites = VodConfig.get().getSites();
-        // The VOD source list is populated asynchronously during startup; keep the NewTV2 shell
-        // until configuration loading completes, then reconcile in onConfigReady().
+        // The VOD source list is populated asynchronously during startup.
         if (sites.isEmpty()) return true;
-        return !getHome().isEmpty() && sites.get(0).equals(getHome());
+        return selectedSite != null && !selectedSite.isEmpty() && sites.get(0).equals(selectedSite);
     }
 
     @Override
     protected ViewBinding getBinding() {
-        mUseNewTV2Layout = shouldUseNewTV2Home();
+        mUseNewTV2Layout = Setting.isNewTV2Theme();
+        mUseNewTV2Content = shouldUseNewTV2Content(getHome());
         int layout = mUseNewTV2Layout ? R.layout.activity_home_newtv2 : R.layout.activity_home;
         View root = LayoutInflater.from(this).inflate(layout, null, false);
         if (mUseNewTV2Layout) {
@@ -260,16 +261,16 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         CustomSelector selector = new CustomSelector();
         selector.addPresenter(Integer.class, new HeaderPresenter());
         selector.addPresenter(String.class, new ProgressPresenter());
-        if (mUseNewTV2Layout) {
+        if (mUseNewTV2Content) {
             mNewTV2HeroPresenter = new NewTV2HeroPresenter(this::onNewTV2HeroClick, this::navigateNewTV2Hero);
             selector.addPresenter(NewTV2HeroRow.class, mNewTV2HeroPresenter);
         }
         selector.addPresenter(Vod.class, new VodPresenter(this, Style.list()));
-        int rowZoom = mUseNewTV2Layout ? FocusHighlight.ZOOM_FACTOR_NONE : FocusHighlight.ZOOM_FACTOR_SMALL;
-        int historyScroll = mUseNewTV2Layout ? HorizontalGridView.FOCUS_SCROLL_ITEM : HorizontalGridView.FOCUS_SCROLL_ALIGNED;
+        int rowZoom = mUseNewTV2Content ? FocusHighlight.ZOOM_FACTOR_NONE : FocusHighlight.ZOOM_FACTOR_SMALL;
+        int historyScroll = mUseNewTV2Content ? HorizontalGridView.FOCUS_SCROLL_ITEM : HorizontalGridView.FOCUS_SCROLL_ALIGNED;
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16, rowZoom), VodPresenter.class);
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16, rowZoom), FuncPresenter.class);
-        if (mUseNewTV2Layout) {
+        if (mUseNewTV2Content) {
             selector.addPresenter(ListRow.class, new CustomRowPresenter(16, rowZoom, historyScroll), NewTV2HistoryPresenter.class);
         } else {
             selector.addPresenter(ListRow.class, new CustomRowPresenter(16, rowZoom, historyScroll), HistoryPresenter.class);
@@ -288,12 +289,13 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         mAdapter.remove("progress");
         addVideo(mResult = result);
         updateNewTV2Hero(result);
+        if (mUseNewTV2Content) loadNewTV2Boards();
         Cache.clear().put(result);
     }
 
     /** Use the current configured source only when the TMDB-enriched feed is unavailable. */
     private void updateNewTV2Hero(Result result) {
-        if (!mUseNewTV2Layout || !mNewTV2Heroes.isEmpty() || result == null || result.getList().isEmpty()) return;
+        if (!mUseNewTV2Content || !mNewTV2Heroes.isEmpty() || result == null || result.getList().isEmpty()) return;
         Vod item = result.getList().get(0);
         NewTV2HomeData.HeroItem fallback = new NewTV2HomeData.HeroItem(
                 item.getName(), item.getContent(), item.getYear(), item.getTypeName(),
@@ -312,6 +314,11 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             mNewTV2HeroHandler.removeCallbacks(mNewTV2HeroCycle);
             if (mNewTV2HomeActive) mNewTV2HeroHandler.postDelayed(mNewTV2HeroCycle, 7000L);
         });
+        loadNewTV2Boards();
+    }
+
+    private void loadNewTV2Boards() {
+        if (!mUseNewTV2Content) return;
         for (int board = 0; board < NEWTV2_BOARD_TITLES.length; board++) {
             final int index = board;
             NewTV2HomeData.loadBoard(index, items -> updateNewTV2Board(index, items));
@@ -421,7 +428,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void updateNewTV2Board(int board,List<NewTV2HomeData.BoardItem> items) {
-        if(!mUseNewTV2Layout||items==null||items.isEmpty()||mAdapter==null)return;
+        if(!mUseNewTV2Content||items==null||items.isEmpty()||mAdapter==null)return;
         ArrayObjectAdapter cards=mNewTV2BoardAdapters[board];
         if(cards==null)cards=new ArrayObjectAdapter(new VodPresenter(this,Style.rect()));
         List<Vod> vods=new ArrayList<>(items.size());
@@ -477,13 +484,13 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private HistoryPresenter createHistoryPresenter() {
-        return mUseNewTV2Layout ? new NewTV2HistoryPresenter(this) : new HistoryPresenter(this);
+        return mUseNewTV2Content ? new NewTV2HistoryPresenter(this) : new HistoryPresenter(this);
     }
 
     private void setAdapter() {
         mHistoryAdapter = new ArrayObjectAdapter(mPresenter = createHistoryPresenter());
         mFuncAdapter = new ArrayObjectAdapter(new FuncPresenter(this));
-        if (mUseNewTV2Layout) {
+        if (mUseNewTV2Content) {
             mNewTV2HeroRow = new NewTV2HeroRow();
             mAdapter.add(mNewTV2HeroRow);
         } else {
@@ -534,14 +541,38 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void onConfigReady() {
-        if (mUseNewTV2Layout != shouldUseNewTV2Home()) {
-            restartForTheme(this);
-            return;
-        }
+        syncSiteContentMode();
         actionReady = true;
         updateNewTV2NavigationAvailability();
         showContent();
         consumeAction();
+    }
+
+    /** Update only the recycler content; the NewTV2 background and navigation remain in place. */
+    private void syncSiteContentMode() {
+        boolean useNewTV2Content = shouldUseNewTV2Content(getHome());
+        if (mUseNewTV2Content == useNewTV2Content) return;
+        mUseNewTV2Content = useNewTV2Content;
+        rebuildHomeContentForSite();
+    }
+
+    private void rebuildHomeContentForSite() {
+        mResult = Result.empty();
+        mNewTV2HeroRow = null;
+        mNewTV2HeroPresenter = null;
+        mHistoryAdapter = null;
+        mFuncAdapter = null;
+        mAdapter = null;
+        mPresenter = null;
+        mVodPresenter = null;
+        Arrays.fill(mNewTV2BoardAdapters, null);
+        Arrays.fill(mNewTV2BoardRowsAdded, false);
+        setRecyclerView();
+        setAdapter();
+        setFunc();
+        getHistory();
+        if (mUseNewTV2Content) loadNewTV2Boards();
+        mBinding.recycler.scrollToPosition(0);
     }
 
     private void updateNewTV2NavigationAvailability() {
@@ -594,6 +625,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         boolean gone = mAdapter.indexOf("progress") == -1;
         boolean hasItem = gone && mAdapter.size() > index;
         if (hasItem) mAdapter.removeItems(index, mAdapter.size() - index);
+        if (hasItem && mUseNewTV2Content) {
+            Arrays.fill(mNewTV2BoardAdapters, null);
+            Arrays.fill(mNewTV2BoardRowsAdded, false);
+        }
         if (gone) mAdapter.add("progress");
         mViewModel.homeContent();
     }
@@ -633,7 +668,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void getHistory(boolean renew) {
-        List<History> items = mUseNewTV2Layout ? History.getNewTV2() : History.get();
+        List<History> items = mUseNewTV2Content ? History.getNewTV2() : History.get();
         int rowIndex = getHistoryRowIndex();
         if (renew) {
             if (rowIndex >= 0) mAdapter.remove(rowIndex);
@@ -669,7 +704,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private void clearHistory() {
         mAdapter.removeItems(getHistoryIndex(), 1);
-        if (mUseNewTV2Layout) History.clearAll();
+        if (mUseNewTV2Content) History.clearAll();
         else History.clear(VodConfig.getCid());
         mPresenter.setDelete(false);
         mHistoryAdapter.clear();
@@ -691,10 +726,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     public void onConfigEvent(ConfigEvent event) {
         switch (event.type()) {
             case VOD:
-                if (mUseNewTV2Layout != shouldUseNewTV2Home()) {
-                    restartForTheme(this);
-                    break;
-                }
+                syncSiteContentMode();
                 RefreshEvent.history();
                 RefreshEvent.home();
                 setLogo();
@@ -712,6 +744,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     public void onRefreshEvent(RefreshEvent event) {
         switch (event.getType()) {
             case HOME:
+                syncSiteContentMode();
                 getVideo();
                 setTitle();
                 break;
@@ -789,7 +822,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public void onItemClick(History item) {
-        if (mUseNewTV2Layout && !belongsToCurrentConfig(item)) {
+        if (mUseNewTV2Content && !belongsToCurrentConfig(item)) {
             SearchActivity.start(this, item.getVodName());
         } else {
             VideoActivity.start(this, item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic());
@@ -798,7 +831,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public void onItemDelete(History item) {
-        mHistoryAdapter.remove(mUseNewTV2Layout ? item.deleteAllByName() : item.delete());
+        mHistoryAdapter.remove(mUseNewTV2Content ? item.deleteAllByName() : item.delete());
         if (mHistoryAdapter.size() > 0) return;
         mAdapter.removeItems(getHistoryIndex(), 1);
         mPresenter.setDelete(false);
@@ -823,8 +856,12 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public void setSite(Site item) {
+        boolean useNewTV2Content = shouldUseNewTV2Content(item);
+        if (mUseNewTV2Content != useNewTV2Content) {
+            mUseNewTV2Content = useNewTV2Content;
+            rebuildHomeContentForSite();
+        }
         VodConfig.get().setHome(item);
-        if (mUseNewTV2Layout != shouldUseNewTV2Home()) restartForTheme(this);
     }
 
     @Override
