@@ -226,10 +226,8 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
 
     @Override
     protected void initEvent() {
-        heroPager.setPageTransformer((page, position) -> {
-            page.setAlpha(1f - Math.min(0.35f, Math.abs(position) * 0.35f));
-            page.setTranslationX(-position * dp(18));
-        });
+        // Use ViewPager2's native paging without artificial alpha or translation.
+        heroPager.setPageTransformer(null);
     }
 
     private void addBoardSection(String title, int index) {
