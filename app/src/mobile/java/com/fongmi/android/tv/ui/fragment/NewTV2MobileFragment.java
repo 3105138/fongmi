@@ -424,7 +424,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
             title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             details.addView(title);
             TextView meta = new TextView(parent.getContext());
-            meta.setTextColor(0xFFD8D8DE);
+            meta.setTextColor(Color.WHITE);
             meta.setTextSize(12);
             LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
             mp.topMargin = dp(7);
@@ -585,7 +585,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
             tp.topMargin = dp(6);
             card.addView(title, tp);
             TextView meta = new TextView(parent.getContext());
-            meta.setTextColor(MUTED); meta.setTextSize(11);
+            meta.setTextColor(Color.WHITE); meta.setTextSize(11);
             card.addView(meta, new LinearLayout.LayoutParams(dp(96), -2));
             return new BoardHolder(card, poster, title, meta);
         }
@@ -594,11 +594,19 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
             TmdbArt cachedArt = TmdbStore.find(item.getTitle());
             File cachedPoster = cachedArt == null ? null : cachedArt.getPosterFile();
             if (cachedPoster != null && (!cachedPoster.isFile() || cachedPoster.length() == 0)) cachedPoster = null;
-            Object posterSource = cachedPoster != null ? cachedPoster : item.getPoster();
-            Glide.with(holder.poster).load(posterSource).centerCrop().into(holder.poster);
+            if (cachedPoster != null) {
+                Glide.with(holder.poster).load(cachedPoster).centerCrop().into(holder.poster);
+            } else {
+                // Match the 5.8.8 mobile poster pipeline: normalize URLs and apply source headers.
+                ImgUtil.load(item.getTitle(), item.getPoster(), holder.poster);
+            }
             holder.title.setText(item.getTitle());
             holder.meta.setText(meta(item.getRating(), item.getYear(), ""));
             holder.itemView.setOnClickListener(v -> SearchActivity.start(requireActivity(), item.getTitle()));
+        }
+        @Override public void onViewRecycled(@NonNull BoardHolder holder) {
+            super.onViewRecycled(holder);
+            Glide.with(holder.poster).clear(holder.poster);
         }
         @Override public int getItemCount() { return items.size(); }
     }
