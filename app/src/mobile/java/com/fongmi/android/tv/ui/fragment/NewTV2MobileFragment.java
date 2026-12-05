@@ -1,8 +1,7 @@
 package com.fongmi.android.tv.ui.fragment;
 
+import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.ColorDrawable;
@@ -186,6 +185,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
 
         startupLoading = new ProgressBar(requireContext());
         startupLoading.setIndeterminate(true);
+        startupLoading.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
         root.addView(startupLoading, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER));
         setHomeLoading(VodConfig.get().getSites().isEmpty());
 
@@ -256,7 +256,7 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
         if (action != null) {
             TextView more = new TextView(requireContext());
             more.setText("全部");
-            more.setTextColor(MUTED);
+            more.setTextColor(Color.WHITE);
             more.setTextSize(13);
             more.setOnClickListener(action);
             row.addView(more);
@@ -398,8 +398,6 @@ public class NewTV2MobileFragment extends BaseFragment implements SiteListener {
             frame.setBackgroundColor(Color.TRANSPARENT);
             ImageView backdrop = new ImageView(parent.getContext());
             backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            ColorMatrix brightness = new ColorMatrix(new float[]{1.14f, 0, 0, 0, 10, 0, 1.14f, 0, 0, 10, 0, 0, 1.14f, 0, 10, 0, 0, 0, 1, 0});
-            backdrop.setColorFilter(new ColorMatrixColorFilter(brightness));
             FrameLayout.LayoutParams backdropParams = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP);
             frame.addView(backdrop, backdropParams);
             View shade = new View(parent.getContext());
