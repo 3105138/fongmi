@@ -14,8 +14,8 @@
         app:menu="@menu/menu_keep"
         app:navigationIconTint="@android:color/white"
         app:title="@string/app_keep"
-        app:titleTextAppearance="@style/ToolbarTextAppearance" /
-        android:background="@android:color/transparent">
+        app:titleTextAppearance="@style/ToolbarTextAppearance"
+        android:background="@android:color/transparent" />
 
     <com.fongmi.android.tv.ui.custom.ProgressLayout
         android:id="@+id/progressLayout"

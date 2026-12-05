@@ -12,8 +12,8 @@
         android:layout_height="?attr/actionBarSize"
         app:navigationIconTint="@android:color/white"
         app:title="@string/player_decode_setting"
-        app:titleTextAppearance="@style/ToolbarTextAppearance" /
-        android:background="@android:color/transparent">
+        app:titleTextAppearance="@style/ToolbarTextAppearance"
+        android:background="@android:color/transparent" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
