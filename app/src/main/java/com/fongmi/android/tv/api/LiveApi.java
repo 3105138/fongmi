@@ -16,7 +16,12 @@ import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.player.extractor.Source;
 import com.fongmi.android.tv.utils.Formatters;
 import com.github.catvod.net.OkHttp;
+import com.github.catvod.utils.Json;
 
+import okhttp3.Response;
+
+import java.io.IOException;
+import java.util.Map;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
@@ -64,7 +69,33 @@ public class LiveApi {
     private static Result resolveUrl(Channel item) throws Exception {
         Source.get().stop();
         Result result = item.result();
+
+        // YSP direct-CDN subscriptions use a private EXTHTTP marker instead of
+        // embedding expiring signatures in the whole M3U. Resolve it only when
+        // the user selects this channel, then apply the returned headers to the
+        // direct CDN HLS requests.
+        String authUrl = result.getHeader().remove("__YSP_AUTH_URL");
         result.setUrl(Source.get().fetch(result));
+        if (authUrl != null && !authUrl.isBlank()) {
+            if (!authUrl.startsWith("http://") && !authUrl.startsWith("https://")) {
+                throw new IOException("Invalid dynamic channel auth URL");
+            }
+            try (Response response = OkHttp.newCall(authUrl).execute()) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    throw new IOException("Dynamic channel auth failed: HTTP " + response.code());
+                }
+                Map<String, String> dynamicHeaders = Json.toMap(Json.parse(response.body().string()));
+                if (dynamicHeaders == null
+                        || dynamicHeaders.get("APPSIGN") == null
+                        || dynamicHeaders.get("APPRANDOMSTR") == null) {
+                    throw new IOException("Dynamic channel auth response is incomplete");
+                }
+                for (String key : new String[]{"UID", "APPID", "APPSIGN", "APPRANDOMSTR", "Referer", "User-Agent"}) {
+                    String value = dynamicHeaders.get(key);
+                    if (value != null && !value.isBlank()) result.getHeader().put(key, value);
+                }
+            }
+        }
         return result;
     }
 
