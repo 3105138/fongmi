@@ -8,6 +8,7 @@ on:
       - upgrade/5.8.8-download-test
       - feature/search-exact-danmaku-toggle
       - fongmi
+      - debug/cdn-request-diagnostics-20261230
       - upgrade/newtv2-theme-test
   workflow_dispatch:
     inputs:
