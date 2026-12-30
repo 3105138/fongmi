@@ -11,6 +11,7 @@ import com.github.catvod.net.interceptor.ResponseInterceptor;
 import com.github.catvod.utils.Auth;
 import com.google.common.net.HttpHeaders;
 
+import java.io.IOException;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.util.Locale;
