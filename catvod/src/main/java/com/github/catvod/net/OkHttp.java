@@ -1,6 +1,7 @@
 package com.github.catvod.net;
 
 import android.annotation.SuppressLint;
+import android.util.Log;
 
 import androidx.collection.ArrayMap;
 
@@ -12,6 +13,7 @@ import com.google.common.net.HttpHeaders;
 
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -24,6 +26,7 @@ import okhttp3.Call;
 import okhttp3.FormBody;
 import okhttp3.Headers;
 import okhttp3.HttpUrl;
+import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
@@ -84,7 +87,7 @@ public class OkHttp {
 
     public static synchronized OkHttpClient player() {
         if (get().player != null) return get().player;
-        return get().player = getBuilder().build();
+        return get().player = getBuilder().addNetworkInterceptor(new PlayerNetworkDebugInterceptor()).build();
     }
 
     public static Call.Factory player(Auth.Context auth) {
@@ -206,6 +209,77 @@ public class OkHttp {
         HttpUrl.Builder builder = Objects.requireNonNull(HttpUrl.parse(url)).newBuilder();
         for (Map.Entry<String, String> entry : params.entrySet()) builder.addQueryParameter(entry.getKey(), entry.getValue());
         return builder.build();
+    }
+
+    /**
+     * Temporary, redacted diagnostics for ExoPlayer/MPV HTTP media requests.
+     * Header values and URL query parameters are never written to logcat.
+     */
+    private static final class PlayerNetworkDebugInterceptor implements Interceptor {
+
+        private static final String TAG = "TV-PlayerHTTP";
+
+        @Override
+        public Response intercept(Chain chain) throws IOException {
+            Request request = chain.request();
+            long started = System.nanoTime();
+            String target = safeUrl(request.url());
+
+            Log.i(TAG, "REQ " + request.method() + " " + target
+                    + " headers=" + headerSummary(request));
+
+            try {
+                Response response = chain.proceed(request);
+                long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+                String location = response.header(HttpHeaders.LOCATION);
+                if (location != null) {
+                    HttpUrl redirect = response.request().url().resolve(location);
+                    location = redirect == null ? "<present>" : safeUrl(redirect);
+                }
+                Log.i(TAG, "RES " + response.code() + " " + target
+                        + " cost=" + elapsed + "ms"
+                        + " type=" + response.header(HttpHeaders.CONTENT_TYPE)
+                        + " length=" + response.header(HttpHeaders.CONTENT_LENGTH)
+                        + (location == null ? "" : " location=" + location));
+                return response;
+            } catch (IOException error) {
+                long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+                String message = error.getMessage();
+                if (message == null) message = "";
+                message = message.replaceAll("https?://[^\\s]+", "<url-redacted>");
+                Log.e(TAG, "ERR " + target + " cost=" + elapsed + "ms "
+                        + error.getClass().getSimpleName() + ": " + message);
+                throw error;
+            }
+        }
+
+        private static String headerSummary(Request request) {
+            return "APPID=" + has(request, "APPID")
+                    + ",APPRANDOMSTR=" + has(request, "APPRANDOMSTR")
+                    + ",APPSIGN=" + has(request, "APPSIGN")
+                    + ",UID=" + has(request, "UID")
+                    + ",Referer=" + has(request, "Referer")
+                    + ",User-Agent=" + has(request, "User-Agent")
+                    + ",Cookie=" + has(request, "Cookie")
+                    + ",Authorization=" + has(request, "Authorization")
+                    + ",count=" + request.headers().size();
+        }
+
+        private static boolean has(Request request, String name) {
+            return request.header(name) != null;
+        }
+
+        private static String safeUrl(HttpUrl url) {
+            String path = url.encodedPath().toLowerCase(Locale.US);
+            String type = "other";
+            if (path.endsWith(".m3u8")) type = "m3u8";
+            else if (path.endsWith(".ts")) type = "ts";
+            else if (path.endsWith(".m4s")) type = "m4s";
+            else if (path.endsWith(".mp4")) type = "mp4";
+            else if (path.endsWith(".aac")) type = "aac";
+            else if (path.endsWith(".key")) type = "key";
+            return url.host() + "/[" + type + "]";
+        }
     }
 
     private static OkHttpClient.Builder getBuilder() {
