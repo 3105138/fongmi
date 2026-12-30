@@ -76,7 +76,7 @@ public class LiveApi {
         // direct CDN HLS requests.
         String authUrl = result.getHeader().remove("__YSP_AUTH_URL");
         result.setUrl(Source.get().fetch(result));
-        if (authUrl != null && !authUrl.isBlank()) {
+        if (authUrl != null && !authUrl.trim().isEmpty()) {
             if (!authUrl.startsWith("http://") && !authUrl.startsWith("https://")) {
                 throw new IOException("Invalid dynamic channel auth URL");
             }
@@ -86,13 +86,13 @@ public class LiveApi {
                 }
                 Map<String, String> dynamicHeaders = Json.toMap(Json.parse(response.body().string()));
                 if (dynamicHeaders == null
-                        || dynamicHeaders.get("APPSIGN") == null
-                        || dynamicHeaders.get("APPRANDOMSTR") == null) {
+                        || (dynamicHeaders.get("APPSIGN") == null || dynamicHeaders.get("APPSIGN").trim().isEmpty())
+                        || (dynamicHeaders.get("APPRANDOMSTR") == null || dynamicHeaders.get("APPRANDOMSTR").trim().isEmpty())) {
                     throw new IOException("Dynamic channel auth response is incomplete");
                 }
                 for (String key : new String[]{"UID", "APPID", "APPSIGN", "APPRANDOMSTR", "Referer", "User-Agent"}) {
                     String value = dynamicHeaders.get(key);
-                    if (value != null && !value.isBlank()) result.getHeader().put(key, value);
+                    if (value != null && !value.trim().isEmpty()) result.getHeader().put(key, value);
                 }
             }
         }
